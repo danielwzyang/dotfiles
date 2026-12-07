@@ -16,3 +16,6 @@ cd ~/dotfiles
 chmod +x setup.sh
 ./setup.sh
 ```
+
+## note
+changes starting dec 2026 were made with assistance from claude (marked `[claude]` in commits)
