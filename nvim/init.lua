@@ -32,7 +32,13 @@ opt.ignorecase = true
 opt.smartcase = true
 
 -- terminal
-map("n", "<leader>t", ":terminal<CR>")
+map("n", "<leader>t",
+    function()
+        vim.cmd("0tabnew")
+        vim.cmd("terminal")
+        vim.cmd("startinsert")
+    end
+)
 map("t", "<Esc>", "<C-\\><C-n>")
 map("t", "<C-h>", "<C-\\><C-n><C-w>h")
 map("t", "<C-j>", "<C-\\><C-n><C-w>j")
@@ -42,8 +48,6 @@ map("t", "<C-l>", "<C-\\><C-n><C-w>l")
 -- windows
 map("n", "<leader>v", ":vsplit<CR>")
 map("n", "<leader>s", ":split<CR>")
-map("n", "<leader>r", "<C-w>r")
-map("n", "<leader>R", "<C-w>R")
 
 map("n", "<leader>c", 
     function()
@@ -88,8 +92,6 @@ map("n", "<leader>z", ":tab sp<CR>")
 map("n", "<leader>j", ":tabprevious<CR>")
 map("n", "<leader>k", ":tabnext<CR>")
 map("n", "<leader>n", ":tabnew<CR>")
-map("n", "<leader>tr", ":tabm -1<CR>")
-map("n", "<leader>tR", ":tabm +1<CR>")
 map("n", "<leader>1", "1gt")
 map("n", "<leader>2", "2gt")
 map("n", "<leader>3", "3gt")
