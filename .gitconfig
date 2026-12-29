@@ -1,7 +1,7 @@
 [credential "https://github.com"]
-	helper = !/usr/bin/gh auth git-credential
+	helper = !gh auth git-credential
 [credential "https://gist.github.com"]
-	helper = !/usr/bin/gh auth git-credential
+	helper = !gh auth git-credential
 [user]
 	email = 60305796+danielwzyang@users.noreply.github.com
 	name = Daniel Yang
@@ -9,7 +9,6 @@
 	default = current
 	autoSetupRemote = true
 [pull]
-	default = current
     rebase = true
 [fetch]
     prune = true
