@@ -23,8 +23,8 @@ return {
         "neovim/nvim-lspconfig",
         dependencies = {
             "saghen/blink.cmp",
-            { "williamboman/mason.nvim", opts = {} },
-            { "williamboman/mason-lspconfig.nvim", opts = {
+            { "mason-org/mason.nvim", opts = {} },
+            { "mason-org/mason-lspconfig.nvim", opts = {
                 ensure_installed = {
                     "clangd",
                     "rust_analyzer",

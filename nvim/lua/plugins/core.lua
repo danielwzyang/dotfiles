@@ -21,6 +21,12 @@ return {
             require("nvim-treesitter").install({
                 "c", "cpp", "go", "rust", "python", "lua", "vim", "vimdoc", "bash"
             })
+
+            -- installing parsers doesn't turn highlighting on
+            vim.api.nvim_create_autocmd("FileType", {
+                pattern = { "c", "cpp", "go", "rust", "python", "vim", "sh", "bash" },
+                callback = function(args) pcall(vim.treesitter.start, args.buf) end
+            })
         end
     },
 }
