@@ -5,6 +5,8 @@ mainly nvim + zsh
 ## stuff
 - `nvim/`: nvim config with lazy.nvim
 - `.zshrc` / `daniel.zsh-theme`: zsh config with oh-my-zsh
+- `.gdbinit` / `.clang-format` / `clangd/`: c defaults
+- `vg ./prog` checks leaks
 - `.vimrc`: old vim config for reference
 - `.gitconfig`: git aliases + defaults
 - `setup.sh`: rudimentary script to install zsh + omz and symlink files

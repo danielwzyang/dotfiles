@@ -21,6 +21,9 @@ fi
 
 alias clang="clang -std=c11 -Wall -Wextra -Wpedantic"
 
+# leak check for a program built without sanitizers
+alias vg="valgrind --leak-check=full --track-origins=yes"
+
 bindkey "^S" undefined-key
 
 HISTSIZE=10000
