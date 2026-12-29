@@ -1,14 +1,23 @@
 export ZSH="$HOME/.oh-my-zsh"
 ZSH_THEME="daniel"
 
-plugins=(git fzf)
+# load nvm on first use instead of every startup
+# nvim is listed so mason and lsp servers can find node
+zstyle ':omz:plugins:nvm' lazy yes
+zstyle ':omz:plugins:nvm' lazy-cmd nvim
+
+plugins=(git fzf nvm)
 
 source $ZSH/oh-my-zsh.sh
-source $HOME/.cargo/env
+[ -f "$HOME/.cargo/env" ] && source "$HOME/.cargo/env"
 
 unsetopt auto_cd
 
-alias copy="xclip -selection clipboard"
+if [[ -n $WAYLAND_DISPLAY ]]; then
+    alias copy="wl-copy"
+else
+    alias copy="xclip -selection clipboard"
+fi
 
 alias clang="clang -std=c11 -Wall -Wextra -Wpedantic"
 
@@ -19,9 +28,5 @@ SAVEHIST=10000
 HISTFILE=~/.zsh_history
 setopt hist_ignore_dups
 setopt share_history
-
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
 
 alias vim="echo 'use nvim!'"
