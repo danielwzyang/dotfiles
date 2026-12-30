@@ -1,9 +1,9 @@
 #!/bin/bash
-set -e # end on fail
+set -euo pipefail # end on fail
 
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-sudo dnf install -y zsh git neovim fzf ripgrep fd-find gh gcc clang compiler-rt make gdb valgrind strace man-pages tree-sitter-cli xclip wl-clipboard
+sudo dnf install -y zsh git neovim fzf ripgrep fd-find gh gcc clang compiler-rt make gdb valgrind strace man-pages unzip tree-sitter-cli xclip wl-clipboard
 
 # the omz installer fails if omz is already there
 if [ ! -d ~/.oh-my-zsh ]; then
@@ -29,4 +29,15 @@ link "$dir/.clang-format" ~/.clang-format
 link "$dir/clangd/config.yaml" ~/.config/clangd/config.yaml
 link "$dir/daniel.zsh-theme" ~/.oh-my-zsh/custom/themes/daniel.zsh-theme
 
-chsh -s "$(command -v zsh)"
+# fetch nvim plugins and clangd now so the editor works offline
+# a failed download shouldn't stop the setup, rerun to retry
+nvim --headless "+Lazy! restore" +qa || echo "nvim plugins failed to install"
+nvim --headless "+MasonInstall clangd" +qa || echo "clangd failed to install"
+
+# chsh asks for a password, so only when zsh isn't the shell yet
+zsh_path="$(command -v zsh)"
+if [ "$(getent passwd "$USER" | cut -d: -f7)" != "$zsh_path" ]; then
+    chsh -s "$zsh_path"
+fi
+
+echo "done, open a new terminal"
