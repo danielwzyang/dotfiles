@@ -72,6 +72,7 @@ hl.bind("ALT + F4", hl.dsp.window.close())
 hl.bind("SUPER + Q", hl.dsp.window.close())
 hl.bind("SUPER + V", shell("panel-toggle clipboard"))
 hl.bind("SUPER + L", shell("session lock"))
+hl.bind("SUPER + comma", shell("settings-toggle"))
 
 -- side by side
 hl.bind("SUPER + left", split.left)
