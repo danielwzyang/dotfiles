@@ -9,6 +9,7 @@ mainly nvim + zsh
 - `vg ./prog` checks leaks
 - `.vimrc`: old vim config for reference
 - `.gitconfig`: git aliases + defaults
+- `hypr/` + `noctalia/`: hyprland desktop, `./desktop.sh` installs it next to gnome
 - `setup.sh`: rudimentary script to install zsh + omz and symlink files
 
 ## setup
