@@ -1,0 +1,36 @@
+pragma Singleton
+import QtQuick
+
+// patel's tokens (patel.css), with its own blue as the accent
+QtObject {
+    readonly property color bg: "#141311"
+    readonly property color surface: "#1b1a17"
+    readonly property color raised: "#24221e"
+    readonly property color hover: "#2c2a25"
+    readonly property color press: "#35322c"
+    readonly property color line: "#14fff8eb"
+    readonly property color lineStrong: "#26fff8eb"
+    readonly property color fg: "#efece6"
+    readonly property color muted: "#b3aea5"
+    readonly property color subtle: "#8f8a81"
+    readonly property color faint: "#6b675f"
+    readonly property color accent: "#82b1f0"
+    readonly property color accentBg: "#2e82b1f0"
+    readonly property color warn: "#e0b060"
+    readonly property color warnBg: "#24e0b060"
+    readonly property color track: "#1ffff8eb"
+    readonly property color scrim: "#99080706"
+
+    readonly property string font: "Geist"
+    readonly property int small: 12
+    readonly property int body: 13
+    readonly property int large: 15
+
+    readonly property int r1: 6
+    readonly property int r2: 8
+    readonly property int r3: 12
+
+    readonly property int bar: 48
+    readonly property int row: 36
+    readonly property int fast: 120
+}

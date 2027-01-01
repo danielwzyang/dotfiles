@@ -1,5 +1,4 @@
-# noctalia: the bar, search, alt+tab, clipboard and lock screen
-# the apps pinned on the bar are in pinned.toml, which desktop.sh writes on the laptop
+# noctalia does what ../shell doesn't yet: clipboard, screenshots, lock screen, night light, volume popup
 
 [shell]
 font_family = "Geist"
@@ -19,19 +18,6 @@ alpha = 0.0
 [shell.animation]
 speed = 1.6
 
-[shell.launcher]
-layout = "simple"
-categories = false
-show_settings_button = false
-show_session_button = false
-show_app_origin_indicator = false
-compact = true
-
-[shell.window_switcher]
-style = "compact"
-mru = true
-show_count = false
-
 [theme]
 mode = "dark"
 source = "custom"
@@ -40,44 +26,9 @@ custom_palette = "patel"
 [wallpaper]
 enabled = false
 
+# our own bar is in ../shell
 [bar.main]
-position = "bottom"
-thickness = 52
-scale = 1.25
-radius = 0
-margin_ends = 0
-margin_edge = 0
-padding = 12
-widget_spacing = 10
-shadow = false
-start = []
-center = ["launcher", "taskbar"]
-end = ["signin", "network", "volume", "battery", "clock"]
-
-[widget.launcher]
-glyph = "search"
-
-[widget.taskbar]
-pinned_opacity = 1.0
-item_spacing = 10
-icon_scale = 1.35
-
-[widget.signin]
-type = "daniel/wifi-signin:button"
-
-[widget.network]
-show_label = false
-vpn_status = "hidden"
-
-[widget.volume]
-show_label = false
-mute_color = "on_surface_variant"
-
-[widget.battery]
-show_label = false
-
-[widget.clock]
-format = "{:%-I:%M %p}\n{:%m/%d/%Y}"
+enabled = false
 
 [osd]
 position = "bottom_center"
@@ -110,14 +61,4 @@ enabled = true
 [idle.behavior.screen-off]
 timeout = 630
 action = "screen_off"
-enabled = true
-
-[plugins]
-enabled = ["daniel/wifi-signin"]
-auto_update = "none"
-
-[[plugins.source]]
-name = "dotfiles"
-kind = "path"
-location = "~/.config/noctalia/plugins"
 enabled = true

@@ -1,0 +1,54 @@
+import QtQuick
+import "."
+
+// results: [{id, name, image, note}], best first
+Card {
+    id: root
+
+    property var results: []
+    property alias text: field.text
+    property int current: 0
+    signal launch(string id)
+    signal close()
+
+    onResultsChanged: current = 0
+    Component.onCompleted: field.forceActiveFocus()
+    implicitWidth: 520
+    implicitHeight: 44 + 9 + 16 + 7 * 40
+
+    Item {
+        width: parent.width; height: 44
+        Ic { x: 12; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 18; color: Theme.subtle }
+        TextInput {
+            id: field
+            anchors { fill: parent; leftMargin: 44; rightMargin: 12 }
+            verticalAlignment: TextInput.AlignVCenter
+            color: Theme.fg
+            selectionColor: Theme.accentBg
+            font { family: Theme.font; pixelSize: Theme.large }
+            focus: true
+            Keys.onDownPressed: root.current = Math.min(root.current + 1, root.results.length - 1)
+            Keys.onUpPressed: root.current = Math.max(root.current - 1, 0)
+            Keys.onEscapePressed: root.close()
+            onAccepted: if (root.results[root.current]) root.launch(root.results[root.current].id)
+        }
+        Label { visible: !field.text; x: 44; anchors.verticalCenter: parent.verticalCenter; text: "Search apps"; color: Theme.subtle; font.pixelSize: Theme.large }
+    }
+    Rectangle { width: parent.width; height: 1; color: Theme.line }
+    Item { width: 1; height: 8 }
+    Repeater {
+        model: root.results
+        Row36 {
+            required property var modelData
+            required property int index
+            height: 40
+            image: modelData.image
+            title: modelData.name
+            note: modelData.note || ""
+            open: index === root.current
+            onHoveredChanged: if (hovered) root.current = index
+            onPressed: root.launch(modelData.id)
+        }
+    }
+    Label { visible: !!field.text && !root.results.length; text: "Nothing found"; color: Theme.subtle; leftPadding: 12; height: 40 }
+}

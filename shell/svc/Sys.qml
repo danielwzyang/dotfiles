@@ -1,0 +1,74 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Bluetooth
+import Quickshell.Io
+import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
+
+// sound, brightness, battery, bluetooth, night light
+Singleton {
+    id: root
+
+    PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
+    readonly property var speaker: Pipewire.defaultAudioSink?.audio ?? null
+    readonly property var mic: Pipewire.defaultAudioSource?.audio ?? null
+    readonly property real volume: Math.min(1, speaker?.volume ?? 0)
+    readonly property bool muted: speaker?.muted ?? false
+    readonly property var outputs: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
+    readonly property var inputs: Pipewire.nodes.values.filter(n => !n.isSink && !n.isStream && n.audio)
+    readonly property string soundIcon: muted || volume === 0 ? "volume-x" : volume < .5 ? "volume-1" : "volume-2"
+
+    function setVolume(to) { if (speaker) { speaker.muted = false; speaker.volume = to; } }
+    function toggleMute() { if (speaker) speaker.muted = !speaker.muted; }
+
+    readonly property var battery: UPower.displayDevice
+    readonly property bool hasBattery: battery?.isPresent ?? false
+    readonly property real charge: battery?.percentage ?? 0
+    readonly property bool charging: battery?.state === UPowerDeviceState.Charging || battery?.state === UPowerDeviceState.FullyCharged || battery?.state === UPowerDeviceState.PendingCharge
+    readonly property string batteryIcon: charging ? "battery-charging" : charge > .8 ? "battery-full" : charge > .25 ? "battery-medium" : "battery-low"
+    readonly property bool batteryLow: hasBattery && !charging && charge <= .15
+    readonly property string batteryText: {
+        if (!hasBattery) return "Plugged in";
+        const left = charging ? battery.timeToFull : battery.timeToEmpty;
+        const time = left <= 0 ? "" : left < 3600 ? Math.round(left / 60) + " min" : Math.round(left / 3600) + " h";
+        return Math.round(charge * 100) + "%" + (time ? ", " + time + (charging ? " to full" : " left") : charging ? ", plugged in" : "");
+    }
+
+    readonly property var adapter: Bluetooth.defaultAdapter
+    readonly property bool bluetooth: adapter?.enabled ?? false
+    function toggleBluetooth() { if (adapter) adapter.enabled = !adapter.enabled; }
+
+    property real brightness: 0
+    function readBrightness() { getLight.running = true; }
+    function setBrightness(to) {
+        brightness = Math.max(.01, to); // never fully black
+        lightSoon.restart();
+    }
+    Timer { id: lightSoon; interval: 30; onTriggered: Quickshell.execDetached(["brightnessctl", "-q", "-c", "backlight", "set", Math.round(root.brightness * 100) + "%"]) }
+    Process {
+        id: getLight
+        running: true
+        command: ["brightnessctl", "-m", "-c", "backlight"]
+        stdout: StdioCollector { onStreamFinished: { const at = /,(\d+)%,/.exec(text); if (at) root.brightness = at[1] / 100; } }
+    }
+
+    // noctalia still does the warm screen, this only says if it follows its hours
+    property alias nightLight: kept.nightLight
+    function toggleNightLight() {
+        nightLight = !nightLight;
+        noctalia([nightLight ? "nightlight-enable" : "nightlight-disable"]);
+    }
+    FileView {
+        path: Quickshell.statePath("kept.json")
+        printErrors: false
+        onAdapterUpdated: writeAdapter()
+        JsonAdapter { id: kept; property bool nightLight: true }
+    }
+
+    function noctalia(args) { Quickshell.execDetached(["noctalia", "msg", ...args]); }
+    function power(what) {
+        if (what === "lock") noctalia(["session", "lock"]);
+        else Quickshell.execDetached(["systemctl", what]);
+    }
+}

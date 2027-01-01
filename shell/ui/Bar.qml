@@ -1,0 +1,101 @@
+import QtQuick
+import "."
+
+// the taskbar. apps: [{id, name, image, running, active}], everything else is plain values
+Rectangle {
+    id: root
+
+    property var apps: []
+    property string open: "" // the panel that is open now: search, wifi, quick, calendar
+    property string wifiIcon: "wifi"
+    property bool signIn: false
+    property string soundIcon: "volume-2"
+    property string batteryIcon: "battery-medium"
+    property bool batteryLow: false
+    property date now: new Date()
+
+    signal toggle(string panel)
+    signal appPressed(string id)
+    signal appClosed(string id)
+
+    height: Theme.bar
+    color: Theme.bg
+    Rectangle { width: parent.width; height: 1; color: Theme.line }
+
+    Row {
+        anchors.centerIn: parent
+        spacing: 4
+
+        Press {
+            width: 40; height: 40; radius: Theme.r2
+            open: root.open === "search"
+            onPressed: root.toggle("search")
+            Ic { anchors.centerIn: parent; name: "search"; size: 20; color: root.open === "search" ? Theme.fg : Theme.muted }
+        }
+
+        Repeater {
+            model: root.apps
+            Press {
+                required property var modelData
+                width: 40; height: 40; radius: Theme.r2
+                open: modelData.active
+                onPressed: root.appPressed(modelData.id)
+                onMiddlePressed: root.appClosed(modelData.id)
+
+                Image {
+                    anchors.centerIn: parent
+                    width: 28; height: 28
+                    sourceSize: Qt.size(56, 56)
+                    source: parent.modelData.image
+                }
+                Rectangle {
+                    visible: parent.modelData.running
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 1 }
+                    width: parent.modelData.active ? 14 : 4; height: 2; radius: 1
+                    color: parent.modelData.active ? Theme.accent : Theme.faint
+                    Behavior on width { NumberAnimation { duration: Theme.fast } }
+                }
+            }
+        }
+    }
+
+    Row {
+        anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+        spacing: 4
+
+        Press {
+            width: wifiRow.implicitWidth + 20; height: 36
+            open: root.open === "wifi"
+            onPressed: root.toggle("wifi")
+            Row {
+                id: wifiRow
+                anchors.centerIn: parent
+                spacing: 8
+                Ic { anchors.verticalCenter: parent.verticalCenter; name: root.wifiIcon; size: 18; color: root.signIn ? Theme.warn : Theme.muted }
+                Label { visible: root.signIn; anchors.verticalCenter: parent.verticalCenter; text: "Sign in"; color: Theme.warn; font.weight: Font.Medium }
+            }
+        }
+        Press {
+            width: 64; height: 36
+            open: root.open === "quick"
+            onPressed: root.toggle("quick")
+            Row {
+                anchors.centerIn: parent
+                spacing: 10
+                Ic { name: root.soundIcon; size: 18 }
+                Ic { name: root.batteryIcon; size: 18; color: root.batteryLow ? Theme.warn : Theme.muted }
+            }
+        }
+        Press {
+            width: clock.implicitWidth + 20; height: 40
+            open: root.open === "calendar"
+            onPressed: root.toggle("calendar")
+            Column {
+                id: clock
+                anchors.centerIn: parent
+                Label { anchors.right: parent.right; text: Qt.formatTime(root.now, "h:mm AP"); font { pixelSize: Theme.small; features: ({ "tnum": 1 }) } }
+                Label { anchors.right: parent.right; text: Qt.formatDate(root.now, "MM/dd/yyyy"); color: Theme.subtle; font { pixelSize: Theme.small; features: ({ "tnum": 1 }) } }
+            }
+        }
+    }
+}
