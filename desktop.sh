@@ -21,6 +21,7 @@ link "$dir/hypr" ~/.config/hypr
 link "$dir/shell" ~/.config/quickshell/rice
 link "$dir/noctalia/config.toml" ~/.config/noctalia/config.toml
 link "$dir/noctalia/palettes" ~/.config/noctalia/palettes
+sudo ln -sfn "$dir/rice.sh" /usr/local/bin/rice # zsh doesn't look in ~/.local/bin
 
 # left from the old bar
 rm -f ~/.config/noctalia/pinned.toml

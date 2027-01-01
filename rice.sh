@@ -3,8 +3,6 @@
 main() {
     set -euo pipefail
     cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
-    mkdir -p ~/.local/bin
-    ln -sfn "$PWD/rice.sh" ~/.local/bin/rice
     if [ "${1:-}" = test ]; then exec ./test.sh; fi
 
     git pull --ff-only
