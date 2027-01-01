@@ -1,6 +1,6 @@
 {
   "dark": {
-    "mPrimary": "#8ab3a2",
+    "mPrimary": "#82b1f0",
     "mOnPrimary": "#101211",
     "mSecondary": "#a3b8ae",
     "mOnSecondary": "#101211",
@@ -25,7 +25,7 @@
       "selectionFg": "#e8e5dc",
       "normal": {
         "black": "#1c1f1d", "red": "#e0786c", "green": "#a3b873", "yellow": "#d6b56a",
-        "blue": "#7fa7b0", "magenta": "#c195a8", "cyan": "#8ab3a2", "white": "#cfccc2"
+        "blue": "#7fa7b0", "magenta": "#c195a8", "cyan": "#82b1f0", "white": "#cfccc2"
       },
       "bright": {
         "black": "#6c706a", "red": "#eb9388", "green": "#b8cc8a", "yellow": "#e5c985",
