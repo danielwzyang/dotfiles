@@ -13,7 +13,7 @@ FloatingWindow {
     signal picked(string page)
     readonly property var pages: [
         ["wifi", "wifi", "Wifi"], ["bluetooth", "bluetooth", "Bluetooth"], ["sound", "volume-2", "Sound"],
-        ["display", "sun", "Display"], ["battery", "battery-medium", "Battery"], ["keys", "keyboard", "Shortcuts"]]
+        ["display", "sun", "Display"], ["battery", "battery-medium", "Battery"], ["touchpad", "mouse-pointer-2", "Touchpad"], ["keys", "keyboard", "Shortcuts"]]
 
     title: "Settings"
     color: Theme.bg
@@ -54,7 +54,7 @@ FloatingWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 20
             Label { text: root.pages.find(p => p[0] === root.page)[2]; font { pixelSize: 20; weight: Font.DemiBold } }
-            Loader { width: parent.width; sourceComponent: ({ wifi, bluetooth, sound, display, battery, keys })[root.page] }
+            Loader { width: parent.width; sourceComponent: ({ wifi, bluetooth, sound, display, battery, touchpad, keys })[root.page] }
         }
     }
 
@@ -99,6 +99,15 @@ FloatingWindow {
                         title: modelData.name
                         on: modelData.connected
                         note: modelData.connected ? "Connected" + (modelData.batteryAvailable ? ", " + Math.round(modelData.battery * 100) + "%" : "") : modelData.pairing ? "Pairing" : modelData.paired ? "Paired" : ""
+                        spare: paired ? 24 : 0
+                        readonly property bool paired: modelData.paired
+                        Press {
+                            visible: parent.paired
+                            anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                            width: 28; height: 28
+                            onPressed: parent.modelData.forget()
+                            Ic { anchors.centerIn: parent; name: "x"; size: 14; color: Theme.subtle }
+                        }
                         onPressed: modelData.connected ? modelData.disconnect() : modelData.paired ? modelData.connect() : modelData.pair()
                     }
                 }
@@ -121,6 +130,26 @@ FloatingWindow {
                         icon: on ? "check" : ""
                         title: modelData.description || modelData.name
                         onPressed: Pipewire.preferredDefaultAudioSink = modelData
+                    }
+                }
+            }
+            Group {
+                visible: Sys.playing.length > 0
+                title: "Apps"
+                Repeater {
+                    model: Sys.playing
+                    Column {
+                        id: app
+                        required property var modelData
+                        width: parent.width
+                        Label { leftPadding: 10; height: 28; text: app.modelData.properties["application.name"] || app.modelData.description || app.modelData.name; color: Theme.muted }
+                        Slide {
+                            readonly property var audio: app.modelData.audio
+                            icon: audio?.muted ? "volume-x" : "volume-2"
+                            value: audio?.muted ? 0 : Math.min(1, audio?.volume ?? 0)
+                            onMoved: to => { audio.muted = false; audio.volume = to; }
+                            onIconPressed: audio.muted = !audio.muted
+                        }
                     }
                 }
             }
@@ -151,6 +180,25 @@ FloatingWindow {
         Group {
             Slide { icon: "sun"; value: Sys.brightness; onMoved: to => Sys.setBrightness(to) }
             Option { title: "Night light"; note: "Warmer screen from 8 PM to 7 AM"; Toggle { on: Sys.nightLight; onPressed: Sys.toggleNightLight() } }
+            Option {
+                title: "Size"
+                note: "How big everything is"
+                Choice { options: [["1.666667", "Small"], ["2", "Normal"], ["2.5", "Large"]]; value: Desk.values.scale; onPicked: to => Desk.set("scale", to) }
+            }
+            Option {
+                title: "Refresh rate"
+                note: "60 Hz saves battery, 120 Hz moves smoother"
+                Choice { options: [["60", "60 Hz"], ["120", "120 Hz"]]; value: Desk.values.hz; onPicked: to => Desk.set("hz", to) }
+            }
+        }
+    }
+
+    Component {
+        id: touchpad
+        Group {
+            Option { title: "Pointer speed"; Item { width: 260; height: 40; Slide { icon: "mouse-pointer-2"; value: (Desk.speed + 1) / 2; onMoved: to => Desk.set("speed", (to * 2 - 1).toFixed(2)); onIconPressed: Desk.set("speed", "0") } } }
+            Option { title: "Natural scrolling"; note: "The page follows your fingers"; Toggle { on: Desk.values.natural === "1"; onPressed: Desk.set("natural", on ? "0" : "1") } }
+            Option { title: "Tap to click"; note: "Two fingers is a right click"; Toggle { on: Desk.values.tap === "1"; onPressed: Desk.set("tap", on ? "0" : "1") } }
         }
     }
 
@@ -166,6 +214,7 @@ FloatingWindow {
                     onPicked: to => PowerProfiles.profile = to
                 }
             }
+            Option { visible: Sys.canCare; title: "Stop charging at 80%"; note: "Keeps the battery good for longer"; Toggle { on: Sys.care; onPressed: Sys.setCare(!Sys.care) } }
             Option { title: "Lock the screen"; note: "After 10 minutes, and when you close the lid"; Button { text: "Lock now"; onPressed: Sys.power("lock") } }
         }
     }
@@ -175,7 +224,8 @@ FloatingWindow {
         Group {
             Repeater {
                 model: [["Search", "Super"], ["Switch windows", "Alt + Tab"], ["Close", "Alt + F4 or Super + Q"],
-                    ["Side by side", "Super + Left or Right"], ["Fill the screen", "Super + Up"], ["Clipboard", "Super + V"],
+                    ["Side by side", "Super + Left or Right"], ["Fill the screen", "Super + Up"], ["Make it small", "Super + Down"],
+                    ["Workspace 1 to 4", "Super + 1 to 4"], ["Move a window there", "Super + Shift + 1 to 4"], ["Clipboard", "Super + V"],
                     ["Screenshot", "Print"], ["Whole screen", "Shift + Print"], ["Lock", "Super + L"], ["Settings", "Super + ,"]]
                 Option {
                     required property var modelData

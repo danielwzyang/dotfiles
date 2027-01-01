@@ -12,6 +12,8 @@ Card {
     property string battery: ""
     property string batteryIcon: "battery-medium"
 
+    property bool leaving: false // the power rows are open
+
     implicitWidth: 340
 
     signal setVolume(real to)
@@ -32,6 +34,16 @@ Card {
     Item { width: 1; height: 6 }
     Rectangle { width: parent.width; height: 1; color: Theme.line }
     Item { width: 1; height: 6 }
+    // above the button that opens them, so pressing it twice can't shut anything down
+    Repeater {
+        model: root.leaving ? [["moon-star", "Sleep", "suspend"], ["rotate-ccw", "Restart", "reboot"], ["power", "Shut down", "poweroff"], ["log-out", "Log out", "logout"]] : []
+        Row36 {
+            required property var modelData
+            icon: modelData[0]
+            title: modelData[1]
+            onPressed: root.power(modelData[2])
+        }
+    }
     Item {
         width: parent.width; height: Theme.row
         Ic { x: 10; anchors.verticalCenter: parent.verticalCenter; name: root.batteryIcon }
@@ -39,11 +51,12 @@ Card {
         Row {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             Repeater {
-                model: [["settings", "settings"], ["lock", "lock"], ["moon-star", "suspend"], ["rotate-ccw", "reboot"], ["power", "poweroff"]]
+                model: [["settings", "settings"], ["lock", "lock"], ["power", ""]]
                 Press {
                     required property var modelData
                     width: 32; height: 32
-                    onPressed: root.power(modelData[1])
+                    open: !modelData[1] && root.leaving
+                    onPressed: modelData[1] ? root.power(modelData[1]) : root.leaving = !root.leaving
                     Ic { anchors.centerIn: parent; name: parent.modelData[0] }
                 }
             }

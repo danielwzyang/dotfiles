@@ -17,7 +17,7 @@ Press {
 
     Ic {
         visible: !root.image
-        x: 10; anchors.verticalCenter: parent.verticalCenter
+        x: root.height > 36 ? 12 : 10; anchors.verticalCenter: parent.verticalCenter
         name: root.icon
         color: root.on ? Theme.accent : Theme.muted
     }
@@ -29,12 +29,12 @@ Press {
         source: root.image
     }
     Label {
-        anchors { left: parent.left; leftMargin: root.image ? 42 : 36; right: note.left; rightMargin: 12 + root.spare; verticalCenter: parent.verticalCenter }
+        anchors { left: parent.left; leftMargin: root.image ? 42 : 36; right: note.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
         text: root.title
     }
     Label {
         id: note
-        anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+        anchors { right: parent.right; rightMargin: 10 + root.spare; verticalCenter: parent.verticalCenter }
         text: root.note
         color: Theme.subtle
         font.pixelSize: Theme.small

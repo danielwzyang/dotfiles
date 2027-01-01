@@ -13,7 +13,7 @@ Column {
 
     Repeater {
         // by name, so a refresh doesn't empty a half typed password
-        model: Net.networks.slice(0, root.all ? 30 : 7).map(n => n.name)
+        model: Net.names.slice(0, root.all ? 30 : 7)
         Column {
             id: item
             required property string modelData
@@ -26,8 +26,15 @@ Column {
                 on: !!item.network.connected
                 note: Net.joining === item.modelData ? "Connecting" : on ? "Connected" : item.network.known ? "Saved" : ""
                 spare: note ? 0 : 20
+                open: Net.opened === item.modelData || Net.asking === item.modelData
                 onPressed: Net.pick(item.modelData)
                 Ic { visible: !parent.note && !!item.network.secure; anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } name: "lock"; size: 14; color: Theme.faint }
+            }
+            Row {
+                visible: Net.opened === item.modelData
+                x: 36; height: 44; spacing: 6
+                Button { anchors.verticalCenter: parent.verticalCenter; text: "Disconnect"; onPressed: Net.leave(item.modelData) }
+                Button { anchors.verticalCenter: parent.verticalCenter; text: "Forget"; onPressed: Net.forget(item.modelData) }
             }
             Rectangle {
                 visible: Net.asking === item.modelData
@@ -38,14 +45,23 @@ Column {
                 onVisibleChanged: if (visible) { field.text = ""; field.forceActiveFocus(); }
                 TextInput {
                     id: field
-                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                    anchors { fill: parent; leftMargin: 10; rightMargin: 40 }
                     verticalAlignment: TextInput.AlignVCenter
-                    echoMode: TextInput.Password
+                    clip: true
+                    echoMode: eye.shown ? TextInput.Normal : TextInput.Password
                     color: Theme.fg
                     font { family: Theme.font; pixelSize: Theme.body }
                     onAccepted: if (text) { Net.join(item.modelData, text); text = ""; }
                 }
                 Label { visible: !field.text; anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter } text: Net.failed || "Password, then Enter"; color: Theme.subtle }
+                Press {
+                    id: eye
+                    property bool shown: false
+                    anchors { right: parent.right; rightMargin: 3; verticalCenter: parent.verticalCenter }
+                    width: 30; height: 30
+                    onPressed: shown = !shown
+                    Ic { anchors.centerIn: parent; name: eye.shown ? "eye-off" : "eye" }
+                }
             }
         }
     }

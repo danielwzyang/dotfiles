@@ -9,6 +9,8 @@ Singleton {
 
     property bool on: true
     property var networks: []
+    property var names: [] // theirs, only new when they really are
+    property string opened: "" // the network whose buttons are out
     property string asking: "" // the network whose password is wanted
     property string failed: ""
     property string joining: ""
@@ -25,7 +27,8 @@ Singleton {
     function pick(name) {
         const n = networks.find(n => n.name === name);
         failed = "";
-        if (n.connected) return;
+        if (n.connected) { opened = opened === name ? "" : name; return; }
+        opened = "";
         if (n.secure && !n.known) { asking = asking === name ? "" : name; return; }
         asking = "";
         joining = name;
@@ -36,7 +39,8 @@ Singleton {
         joining = name;
         run(["nmcli", "device", "wifi", "connect", name, "password", password]);
     }
-    function forget(name) { run(["nmcli", "connection", "delete", "id", name]); }
+    function leave(name) { opened = ""; run(["nmcli", "connection", "down", "id", name]); }
+    function forget(name) { opened = "";  run(["nmcli", "connection", "delete", "id", name]); }
     function openSignIn() { Quickshell.execDetached(["xdg-open", "http://detectportal.firefox.com/canonical.html"]); }
     function run(command) { act.running = false; act.command = command; act.running = true; }
 
@@ -70,7 +74,12 @@ Singleton {
                     const had = best.get(name);
                     if (!had || n.connected || (!had.connected && n.signal > had.signal)) best.set(name, n);
                 }
-                root.networks = [...best.values()].sort((a, b) => b.connected - a.connected || b.known - a.known || b.signal - a.signal);
+                // while the list is open nothing moves under the mouse, new ones go last
+                const was = root.watching ? root.names : [];
+                const at = n => was.includes(n.name) ? was.indexOf(n.name) : 99;
+                root.networks = [...best.values()].sort((a, b) => b.connected - a.connected || at(a) - at(b) || b.known - a.known || b.signal - a.signal);
+                const names = root.networks.map(n => n.name);
+                if (names.join("\n") !== root.names.join("\n")) root.names = names;
             }
         }
     }

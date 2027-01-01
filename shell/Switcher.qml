@@ -1,11 +1,12 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import "ui"
 import "svc"
 
-// alt+tab: hyprland calls next on every tab and done when alt is let go
+// alt+tab: hyprland says next on every tab and done when alt is let go, see ../hypr/keys.lua
 Scope {
     id: root
 
@@ -15,7 +16,7 @@ Scope {
 
     function step(by) {
         if (!windows.length) {
-            windows = Apps.recent.slice();
+            windows = Apps.windows.slice();
             current = 0;
         }
         if (windows.length) current = (current + by + windows.length) % windows.length;
@@ -28,14 +29,22 @@ Scope {
         if (to && ToplevelManager.toplevels.values.includes(to)) to.activate();
     }
 
-    IpcHandler {
+    function done() {
+        doneAt = Date.now();
+        if (windows.length) finish();
+    }
+
+    GlobalShortcut { name: "switch-next"; description: "Next window"; onPressed: root.step(1) }
+    GlobalShortcut { name: "switch-previous"; description: "Previous window"; onPressed: root.step(-1) }
+    GlobalShortcut { name: "switch-done"; description: "Go to the picked window"; onPressed: root.done() }
+    GlobalShortcut { name: "switch-stop"; description: "Stay where you are"; onPressed: root.windows = [] }
+    IpcHandler { // for ../test.sh
         target: "switch"
         function next(): void { root.step(1); }
         function previous(): void { root.step(-1); }
-        function done(): void {
-            root.doneAt = Date.now();
-            if (root.windows.length) root.finish();
-        }
+        function done(): void { root.done(); }
+        function stop(): void { root.windows = []; }
+        function open(): string { return root.windows.map(w => w.title).join("\n"); }
     }
 
     // a quick alt+tab switches without showing anything
@@ -50,6 +59,8 @@ Scope {
         color: "transparent"
         WlrLayershell.namespace: "rice-switch"
         WlrLayershell.layer: WlrLayer.Overlay
+
+        MouseArea { anchors.fill: parent; onPressed: root.windows = [] } // a press next to it closes it
 
         SwitchCard {
             anchors.centerIn: parent

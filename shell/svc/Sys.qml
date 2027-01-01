@@ -10,13 +10,14 @@ import Quickshell.Services.UPower
 Singleton {
     id: root
 
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
+    PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource, ...root.playing] }
     readonly property var speaker: Pipewire.defaultAudioSink?.audio ?? null
     readonly property var mic: Pipewire.defaultAudioSource?.audio ?? null
     readonly property real volume: Math.min(1, speaker?.volume ?? 0)
     readonly property bool muted: speaker?.muted ?? false
     readonly property var outputs: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
     readonly property var inputs: Pipewire.nodes.values.filter(n => !n.isSink && !n.isStream && n.audio)
+    readonly property var playing: Pipewire.nodes.values.filter(n => n.isStream && (n.type & PwNodeType.AudioOutStream) === PwNodeType.AudioOutStream) // apps with sound
     readonly property string soundIcon: muted || volume === 0 ? "volume-x" : volume < .5 ? "volume-1" : "volume-2"
 
     function setVolume(to) { if (speaker) { speaker.muted = false; speaker.volume = to; } }
@@ -33,6 +34,23 @@ Singleton {
         const left = charging ? battery.timeToFull : battery.timeToEmpty;
         const time = left <= 0 ? "" : left < 3600 ? Math.round(left / 60) + " min" : Math.round(left / 3600) + " h";
         return Math.round(charge * 100) + "%" + (time ? ", " + time + (charging ? " to full" : " left") : charging ? ", plugged in" : "");
+    }
+
+    // the laptop can stop at 80%, which keeps the battery good for longer
+    property bool canCare: false
+    property bool care: false
+    function setCare(to) {
+        care = to;
+        careRun.command = ["sh", "-c", careFind + 'busctl call org.freedesktop.UPower "$d" org.freedesktop.UPower.Device EnableChargeThreshold b ' + to];
+        careRun.running = true;
+    }
+    readonly property string careFind: 'd=$(upower -e | grep -m1 /battery_); [ "$d" ] || exit; '
+    Process { id: careRun; onExited: careGet.running = true }
+    Process {
+        id: careGet
+        running: true
+        command: ["sh", "-c", root.careFind + 'for p in Supported Enabled; do busctl get-property org.freedesktop.UPower "$d" org.freedesktop.UPower.Device ChargeThreshold$p; done']
+        stdout: StdioCollector { onStreamFinished: { const [can, on] = text.split("\n"); root.canCare = can === "b true"; root.care = on === "b true"; } }
     }
 
     readonly property var adapter: Bluetooth.defaultAdapter
@@ -69,6 +87,7 @@ Singleton {
     function noctalia(args) { Quickshell.execDetached(["noctalia", "msg", ...args]); }
     function power(what) {
         if (what === "lock") noctalia(["session", "lock"]);
+        else if (what === "logout") Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.exit()"]);
         else Quickshell.execDetached(["systemctl", what]);
     }
 }

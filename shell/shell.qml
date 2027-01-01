@@ -1,18 +1,20 @@
 //@ pragma IconTheme Fluent-dark
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import "ui"
 import "svc"
 
-// the bar and everything that opens from it. hyprland talks to it with
-// `qs -c rice ipc call panel toggle search`, see ../hypr/hyprland.lua
+// the bar and everything that opens from it. keys reach it as hyprland global
+// shortcuts, see ../hypr/keys.lua, and scripts with `qs -c rice ipc call panel toggle search`
 ShellRoot {
     id: root
 
-    property string panel: "" // search, wifi, quick, calendar
-    property double lastToggle: 0
+    property string panel: "" // search, wifi, quick, calendar, app
+    property string menuApp: "" // the app whose menu is open, and where its icon is
+    property real menuAt: 0
 
     function toggle(name) { panel = panel === name ? "" : name; }
     onPanelChanged: {
@@ -22,14 +24,22 @@ ShellRoot {
 
     IpcHandler {
         target: "panel"
-        function toggle(name: string): void {
-            // super can arrive twice for one press
-            if (Date.now() - root.lastToggle < 120) return;
-            root.lastToggle = Date.now();
-            root.toggle(name);
-        }
+        function toggle(name: string): void { root.toggle(name); }
         function settings(): void { root.openSettings(); }
         function open(): string { return root.panel; }
+    }
+
+    GlobalShortcut { name: "search"; description: "Search"; onPressed: root.toggle("search") }
+    GlobalShortcut { name: "settings"; description: "Settings"; onPressed: root.openSettings() }
+
+    // what search can start: an app, a settings page or an action
+    function launch(id) {
+        panel = "";
+        if (id.startsWith("page:")) { page = id.slice(5); openSettings(); }
+        else if (id === "do:clipboard") Sys.noctalia(["panel-toggle", "clipboard"]);
+        else if (id === "do:screenshot") Sys.noctalia(["screenshot-region"]);
+        else if (id.startsWith("do:")) Sys.power(id.slice(3));
+        else Apps.launch(id);
     }
 
     property string page: "wifi" // the settings page, kept while settings is closed
@@ -60,6 +70,7 @@ ShellRoot {
             implicitHeight: Theme.bar
             color: Theme.bg
             WlrLayershell.namespace: "rice-bar"
+            WlrLayershell.layer: Apps.overVideo ? WlrLayer.Overlay : WlrLayer.Top
 
             Bar {
                 anchors.fill: parent
@@ -74,6 +85,7 @@ ShellRoot {
                 onToggle: panel => root.toggle(panel)
                 onAppPressed: id => { root.panel = ""; Apps.press(id); }
                 onAppClosed: id => Apps.closeAll(id)
+                onAppMenu: (id, x) => { root.panel = ""; root.menuApp = id; root.menuAt = x; root.panel = "app"; }
             }
         }
     }
@@ -98,9 +110,9 @@ ShellRoot {
             Loader {
                 focus: true
                 active: !!root.panel
-                sourceComponent: ({ search, wifi, quick, calendar })[root.panel] ?? null
+                sourceComponent: ({ search, wifi, quick, calendar, app: appMenu })[root.panel] ?? null
                 anchors.bottom: parent.bottom
-                x: root.panel === "search" ? (place.width - width) / 2 : place.width - width
+                x: root.panel === "search" ? (place.width - width) / 2 : root.panel === "app" ? root.menuAt - width / 2 - 8 : place.width - width
             }
         }
     }
@@ -111,8 +123,26 @@ ShellRoot {
             id: card
             focus: true
             results: Apps.find(text)
-            onLaunch: id => { root.panel = ""; Apps.launch(id); }
+            onLaunch: id => root.launch(id)
             onClose: root.panel = ""
+        }
+    }
+    Component {
+        id: appMenu
+        AppMenu {
+            readonly property var open: Apps.windowsOf(root.menuApp)
+            name: Apps.entry(root.menuApp)?.name ?? "Settings"
+            windows: open.map(w => w.title)
+            running: open.length > 0
+            pinned: Apps.isPinned(root.menuApp)
+            onPickWindow: index => { const w = open[index]; root.panel = ""; w.activate(); }
+            onPick: what => {
+                const id = root.menuApp;
+                root.panel = "";
+                if (what === "open") Apps.launch(id);
+                if (what === "pin") Apps.pin(id);
+                if (what === "close") Apps.closeAll(id);
+            }
         }
     }
     Component { id: wifi; WifiCard {} }

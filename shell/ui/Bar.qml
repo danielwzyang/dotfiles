@@ -17,6 +17,7 @@ Rectangle {
     signal toggle(string panel)
     signal appPressed(string id)
     signal appClosed(string id)
+    signal appMenu(string id, real x)
 
     height: Theme.bar
     color: Theme.bg
@@ -41,6 +42,7 @@ Rectangle {
                 open: modelData.active
                 onPressed: root.appPressed(modelData.id)
                 onMiddlePressed: root.appClosed(modelData.id)
+                onRightPressed: root.appMenu(modelData.id, mapToItem(root, width / 2, 0).x)
 
                 Image {
                     anchors.centerIn: parent

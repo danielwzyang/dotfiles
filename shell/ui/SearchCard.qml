@@ -1,7 +1,7 @@
 import QtQuick
 import "."
 
-// results: [{id, name, image, note}], best first
+// results: [{id, name, image or icon, note}], best first
 Card {
     id: root
 
@@ -32,7 +32,7 @@ Card {
             Keys.onEscapePressed: root.close()
             onAccepted: if (root.results[root.current]) root.launch(root.results[root.current].id)
         }
-        Label { visible: !field.text; x: 44; anchors.verticalCenter: parent.verticalCenter; text: "Search apps"; color: Theme.subtle; font.pixelSize: Theme.large }
+        Label { visible: !field.text; x: 44; anchors.verticalCenter: parent.verticalCenter; text: "Search apps and settings"; color: Theme.subtle; font.pixelSize: Theme.large }
     }
     Rectangle { width: parent.width; height: 1; color: Theme.line }
     Item { width: 1; height: 8 }
@@ -42,7 +42,8 @@ Card {
             required property var modelData
             required property int index
             height: 40
-            image: modelData.image
+            image: modelData.image ?? ""
+            icon: modelData.icon ?? ""
             title: modelData.name
             note: modelData.note || ""
             open: index === root.current

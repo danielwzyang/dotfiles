@@ -10,16 +10,18 @@ Rectangle {
     readonly property alias hovered: mouse.containsMouse
     signal pressed()
     signal middlePressed()
+    signal rightPressed()
 
     radius: Theme.r1
-    color: open || mouse.pressed ? Theme.press : mouse.containsMouse && hoverable ? Theme.hover : "transparent"
-    Behavior on color { ColorAnimation { duration: Theme.fast } }
+    color: open || mouse.pressed ? Theme.press : mouse.containsMouse && hoverable ? Theme.hover : Qt.alpha(Theme.hover, 0) // not "transparent", that fades through black
+    // at once on the way in, so moving down a list never lights two
+    Behavior on color { enabled: !mouse.containsMouse; ColorAnimation { duration: Theme.fast } }
 
     MouseArea {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-        onClicked: e => e.button === Qt.MiddleButton ? root.middlePressed() : root.pressed()
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+        onClicked: e => e.button === Qt.MiddleButton ? root.middlePressed() : e.button === Qt.RightButton ? root.rightPressed() : root.pressed()
     }
 }

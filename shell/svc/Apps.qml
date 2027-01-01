@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 
@@ -12,9 +13,18 @@ Singleton {
     property var recent: [] // toplevels in the order they were used
     readonly property var active: ToplevelManager.activeToplevel
 
+    // every workspace is its own desktop: nothing here shows a window of another one
+    function here(w) {
+        const now = Hyprland.focusedWorkspace, its = w.HyprlandToplevel.handle?.workspace;
+        return !now || !its || its.id === now.id;
+    }
+    readonly property var windows: recent.filter(here)
+    // a window in front of a full screen video still wants the taskbar
+    readonly property bool overVideo: windows.some(w => w.fullscreen) && !!active && !active.fullscreen
+
     readonly property var bar: {
         const open = new Map();
-        for (const w of ToplevelManager.toplevels.values) {
+        for (const w of ToplevelManager.toplevels.values.filter(here)) {
             const id = idOf(w);
             if (!open.has(id)) open.set(id, []);
             open.get(id).push(w);
@@ -33,16 +43,34 @@ Singleton {
         const name = id === "org.quickshell" ? "preferences-system" : entry(id)?.icon ?? id; // our settings window
         return name.startsWith("/") ? "file://" + name : Quickshell.iconPath(name, "application-x-executable");
     }
-    function windowsOf(id) { return recent.filter(w => idOf(w) === id); }
+    function windowsOf(id) { return windows.filter(w => idOf(w) === id); }
 
-    // opens it, comes back to it, or goes to its next window
+    // opens it, comes back to it, goes to its next window, or back to what was under it
     function press(id) {
         const all = windowsOf(id);
         if (!all.length) return launch(id);
-        (active && active.activated && idOf(active) === id ? all[all.length - 1] : all[0]).activate();
+        if (!active || !active.activated || idOf(active) !== id) return all[0].activate();
+        const next = all.length > 1 ? all[all.length - 1] : windows.find(w => w !== active);
+        if (next) next.activate();
     }
     function launch(id) { entry(id)?.execute(); }
+    function isPinned(id) { return pinned.some(p => (entry(p)?.id ?? p) === id); }
+    // the same list gnome keeps, so both desktops show the same apps
+    function pin(id) {
+        pinned = isPinned(id) ? pinned.filter(p => (entry(p)?.id ?? p) !== id) : [...pinned, id];
+        Quickshell.execDetached(["gsettings", "set", "org.gnome.shell", "favorite-apps", "[" + pinned.map(p => `'${p}.desktop'`).join(", ") + "]"]);
+    }
     function closeAll(id) { windowsOf(id).forEach(w => w.close()); }
+
+    // settings and actions, found by name next to the apps
+    readonly property var extras: [
+        ["page:wifi", "wifi", "Wifi", "internet network"], ["page:bluetooth", "bluetooth", "Bluetooth", "headphones mouse"],
+        ["page:sound", "volume-2", "Sound", "volume microphone speaker output"], ["page:display", "sun", "Display", "brightness night light scale size refresh hz resolution screen"],
+        ["page:battery", "battery-medium", "Battery", "power saver charge"], ["page:touchpad", "mouse-pointer-2", "Touchpad", "mouse scroll speed pointer"],
+        ["page:keys", "keyboard", "Shortcuts", "keys keyboard"], ["page:wifi", "settings", "Settings", "preferences"],
+        ["do:clipboard", "clipboard", "Clipboard history", "copy paste"], ["do:screenshot", "camera", "Screenshot", "capture snip"],
+        ["do:lock", "lock", "Lock", ""], ["do:suspend", "moon-star", "Sleep", "suspend"], ["do:reboot", "rotate-ccw", "Restart", "reboot"],
+        ["do:poweroff", "power", "Shut down", "power off"], ["do:logout", "log-out", "Log out", "sign out"]]
 
     function find(text) {
         const want = text.trim().toLowerCase();
@@ -54,12 +82,16 @@ Singleton {
             return e.keywords.some(k => k.toLowerCase().startsWith(want)) || e.genericName.toLowerCase().includes(want) ? 3 : 9;
         };
         const mine = bar.map(b => b.id);
+        const more = want.length < 2 ? [] : extras.map(([id, icon, name, words]) => ({ id, icon, name, note: id.startsWith("page:") ? "Settings" : "",
+            s: name.toLowerCase().startsWith(want) ? 0 : (name + " " + words).toLowerCase().split(" ").some(w => w.startsWith(want)) ? 2 : 9 }));
         return DesktopEntries.applications.values.filter(e => !e.noDisplay)
             .map(e => ({ e, s: want ? score(e) : 0, p: mine.includes(e.id) ? mine.indexOf(e.id) : 99 }))
             .filter(x => x.s < 9)
             .sort((a, b) => a.s - b.s || a.p - b.p || a.e.name.localeCompare(b.e.name))
-            .slice(0, 7)
-            .map(x => ({ id: x.e.id, name: x.e.name, image: image(x.e.id), note: "" }));
+            .map(x => ({ id: x.e.id, name: x.e.name, image: image(x.e.id), note: "", s: x.s }))
+            .concat(more.filter(x => x.s < 9))
+            .sort((a, b) => a.s - b.s)
+            .slice(0, 7);
     }
 
     function track() {

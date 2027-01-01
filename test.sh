@@ -11,25 +11,26 @@ shot() { sleep "${2:-0.5}"; grim "$out/$1.png"; }
     rpm -q hyprland quickshell noctalia
     hyprctl monitors
     echo "== config errors"; hyprctl configerrors
+    echo "== windows"; hyprctl clients | grep -vE "title|initialTitle" # not what is open, only where
     echo "== keyboards"; hyprctl devices | sed -n '/Keyboards/,/Tablets/p'
 } > "$out/info.txt" 2>&1
 
 before="$(hyprctl activeworkspace -j | grep -oE '"id": *-?[0-9]+' | head -1 | grep -oE '\-?[0-9]+$')"
 empty() { hyprctl dispatch 'hl.dsp.focus({ workspace = 9 })' >/dev/null; }
 
+ipc switch next; shot switch; ipc switch stop
+
 empty; shot bar
 for panel in search wifi quick calendar; do
     ipc panel toggle "$panel"; shot "$panel" 0.8
     ipc panel toggle "$panel"; sleep 0.2
 done
-ipc switch next; shot switch; ipc switch done
-empty
-for page in wifi bluetooth sound display battery keys; do
+for page in wifi bluetooth sound display battery touchpad keys; do
     ipc settings page "$page"; shot "settings-$page" 0.8
 done
 ipc settings close
 
-# the one thing only a real finger can test
+# the things only a real finger can test
 echo "press Super once, you have 8 seconds"
 super=no
 for _ in $(seq 80); do
@@ -38,8 +39,17 @@ for _ in $(seq 80); do
 done
 echo "super opened search: $super" | tee -a "$out/info.txt"
 
-qs -c rice log > "$out/shell.log" 2>&1
 hyprctl dispatch "hl.dsp.focus({ workspace = ${before:-1} })" >/dev/null
+echo "now hold Alt, press Tab, let go, you have 8 seconds"
+seen=no; gone=no
+for _ in $(seq 80); do
+    if [ -n "$(ipc switch open)" ]; then seen=yes; elif [ $seen = yes ]; then gone=yes; break; fi
+    sleep 0.1
+done
+echo "alt+tab opened: $seen, closed: $gone" | tee -a "$out/info.txt"
+hyprctl eval 'error(key_notes())' >> "$out/info.txt"
+
+qs -c rice log > "$out/shell.log" 2>&1
 
 zip="$(dirname "$out")/rice-test.zip"
 (cd "$(dirname "$out")" && python3 -m zipfile -c "$zip" rice-test)
