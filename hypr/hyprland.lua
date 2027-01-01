@@ -67,6 +67,7 @@ hl.animation({ leaf = "workspaces", enabled = true, speed = 2, bezier = "out", s
 
 -- search, switching, closing
 hl.bind("Super_L", shell("panel-toggle launcher"), { release = true })
+hl.bind("SUPER + space", shell("panel-toggle launcher"))
 hl.bind("ALT + Tab", shell("window-switcher hold"))
 hl.bind("ALT + F4", hl.dsp.window.close())
 hl.bind("SUPER + Q", hl.dsp.window.close())

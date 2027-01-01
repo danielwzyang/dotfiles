@@ -42,7 +42,8 @@ enabled = false
 
 [bar.main]
 position = "bottom"
-thickness = 46
+thickness = 52
+scale = 1.25
 radius = 0
 margin_ends = 0
 margin_edge = 0
@@ -58,7 +59,8 @@ glyph = "search"
 
 [widget.taskbar]
 pinned_opacity = 1.0
-item_spacing = 8
+item_spacing = 10
+icon_scale = 1.35
 
 [widget.signin]
 type = "daniel/wifi-signin:button"
@@ -69,6 +71,7 @@ vpn_status = "hidden"
 
 [widget.volume]
 show_label = false
+mute_color = "on_surface_variant"
 
 [widget.battery]
 show_label = false
