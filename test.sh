@@ -55,6 +55,7 @@ done
 echo "alt+tab opened: $seen, closed: $gone" | tee -a "$out/info.txt"
 hyprctl eval 'error(key_notes())' >> "$out/info.txt"
 
+{ systemctl --user --no-pager status graphical-session.target hyprland-session.target "xdg-desktop-portal*"; journalctl --user -b --no-pager -n 60 -u "xdg-desktop-portal*"; } > "$out/portal.txt" 2>&1 || true
 for part in desktop/input-sources desktop/peripherals desktop/interface desktop/wm settings-daemon/plugins/media-keys settings-daemon/plugins/power mutter shell/keybindings; do
     echo "== $part"; dconf dump "/org/gnome/$part/" || true
 done > "$out/gnome.txt"
