@@ -1,9 +1,9 @@
 #!/bin/bash
-# `rice` gets the newest desktop, restarts it, tries everything and sends the result. `rice test` only does the last part
+# `rice` gets the newest desktop, restarts it, tries what changed and sends the result. `rice test` tries everything
 main() {
     set -euo pipefail
     cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
-    if [ "${1:-}" = test ]; then exec python3 ./test.py; fi
+    if [ "${1:-}" = test ]; then exec python3 ./test.py all; fi
 
     # go on with what was pulled, this may be an older rice.sh
     if [ "${1:-}" != pulled ]; then

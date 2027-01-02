@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""`rice test`: tries everything on the real desktop, and sends pictures and what failed to patel, where claude looks
+"""tries the real desktop, and sends pictures and what failed to patel, where claude looks. after `rice` only what changed
+since the last test that worked (see WHAT), with `rice test` everything
 
 it works on an empty workspace with two windows of its own, so nothing of yours is in the pictures except
 the wifi and bluetooth names, and puts back what it changes. first everything without animations, which is quick,
 then the animations by themselves, as rows of small pictures.
 not tried: the lock screen, wifi and bluetooth off, really sleeping, turning the vpn off, a usb stick, a second screen
 """
-import json, os, re, shutil, signal, socket, struct, subprocess, sys, tempfile, time, zipfile, zlib
+import ast, json, os, re, shutil, signal, socket, struct, subprocess, sys, tempfile, time, zipfile, zlib
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -106,17 +107,19 @@ def check(name, good, note=""):
         print(f"  didn't work: {name}  {note}")
 
 
-def part(work):
+def part(work, *words):
     """one thing that breaks doesn't stop the rest"""
-    start = time.time()
+    start, had = time.time(), len(results)
     try:
-        work()
+        work(*words)
     except Exception as error:
         check(work.__name__.replace("_", " "), False, f"{type(error).__name__}: {error}")
+    if work.__name__ != "clipboard" and not all(good for _, good, _ in results[had:]):
+        broken.add(work.__name__)
     steps.append(f"{work.__name__} {time.time() - start:.2f}")
 
 
-steps = []
+steps, broken = [], set()
 
 
 # --- pictures. grim hands out plain pixels, packing them into a png happens on the side
@@ -351,11 +354,11 @@ def menus():
     time.sleep(0.05)
 
 
-def settings():
+def settings(pages):
     def there(): return [w for w in clients() if w["class"] == "org.quickshell" and w["title"] == "Settings"]
-    for page in ("wifi", "vpn", "bluetooth", "sound", "display", "battery", "touchpad", "keys", "printers", "defaults", "date", "account", "access", "about"):
+    for page in pages:
         shell.page(page)
-        if page == "wifi":
+        if page == pages[0]:
             check("settings opens", until(there))
         if page == "battery":
             until(lambda: shell.battery()["points"], 3)
@@ -452,46 +455,20 @@ def copy(data, kind):
     subprocess.run(["wl-copy", "-t", kind], input=data, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
 
 
-def clipboard():
+def clipboard(parts):
+    """everything that copies something. what was in there comes back after"""
     types = say("wl-paste", "--list-types").split()
     if any("password" in t.lower() for t in types):
-        return check("clipboard and screenshots, a password is in it so not tried", True)
+        return check(f"a password is copied, so not tried: {', '.join(parts)}", True)
     kind = next((t for t in ("image/png", "text/plain;charset=utf-8", "text/plain", "UTF8_STRING") if t in types), None)
     kept = run("wl-paste", "-n", "-t", kind) if kind else b""
 
     def history(): return say("cliphist", "list").splitlines()
     def number(line): return int(line.split("\t")[0])
     newest = max(map(number, history()), default=0)
-    want = (round(100 * screen()["scale"]), round(80 * screen()["scale"]))
-
-    def snip(what):
-        press("screenshot")
-        check(f"screenshot, {what}", until(lambda: shell.snip(what, 200, 200, 100, 80), 4))
-
-    def clean(names):
-        for name in names:
-            if re.fullmatch(r"\d{4}-\d\d-\d\d \d\d-\d\d-\d\d\.png", name):
-                os.remove(f"{SHOTS}/{name}")
     try:
-        copy(f"rice test {mark}".encode(), "text/plain;charset=utf-8")
-        check("the clipboard remembers", until(lambda: any(f"rice test {mark}" in line for line in history())))
-        press("clipboard")
-        check("super+v lists it", until(lambda: shell.clips() > 0), shell.clips())
-        press("clipboard")
-        until(lambda: not shell.panel())
-        before = shots()
-        snip("copy")
-        check("ctrl+c copies the picture", until(lambda: size(run("wl-paste", "-t", "image/png")) == want, 4), f"{size(run('wl-paste', '-t', 'image/png'))} for {want}, has {say('wl-paste', '--list-types')}")
-        check("ctrl+c saves no file", shots() == before)
-        for what, go in (("ctrl+s saves a file", lambda: snip("save")), ("shift+print saves the screen", lambda: press("screen"))):
-            before = shots()
-            go()
-            new = until(lambda: {n for n in shots() - before if os.path.getsize(f"{SHOTS}/{n}")}, 4) or set()
-            check(what, len(new) == 1)
-            check(what.split()[0] + " also copies it", until(lambda: size(run("wl-paste", "-t", "image/png"))), say("wl-paste", "--list-types"))
-            until(lambda: not subprocess.run(["pgrep", "-f", "svc/shot.sh"], stdout=subprocess.DEVNULL).returncode == 0)
-            clean(new)
-        extras()
+        for one in parts:
+            part(globals()[one])
     finally:
         if kept:
             copy(kept, kind)
@@ -503,35 +480,41 @@ def clipboard():
                 run("cliphist", "delete", data=(line + "\n").encode())
 
 
-# --- previews, layouts, emoji, text and recording
+def copied():
+    copy(f"rice test {mark}".encode(), "text/plain;charset=utf-8")
+    check("the clipboard remembers", until(lambda: any(f"rice test {mark}" in line for line in say("cliphist", "list").splitlines())))
+    press("clipboard")
+    check("super+v lists it", until(lambda: shell.clips() > 0), shell.clips())
+    press("clipboard")
+    until(lambda: not shell.panel())
 
-VIDEOS = os.path.expanduser("~/Videos/Recordings")
+
+def screenshots():
+    want = (round(100 * screen()["scale"]), round(80 * screen()["scale"]))
+
+    def snip(what):
+        press("screenshot")
+        check(f"screenshot, {what}", until(lambda: shell.snip(what, 200, 200, 100, 80), 4))
+
+    def clean(names):
+        for name in names:
+            if re.fullmatch(r"\d{4}-\d\d-\d\d \d\d-\d\d-\d\d\.png", name):
+                os.remove(f"{SHOTS}/{name}")
+    before = shots()
+    snip("copy")
+    check("ctrl+c copies the picture", until(lambda: size(run("wl-paste", "-t", "image/png")) == want, 4), f"{size(run('wl-paste', '-t', 'image/png'))} for {want}, has {say('wl-paste', '--list-types')}")
+    check("ctrl+c saves no file", shots() == before)
+    for what, go in (("ctrl+s saves a file", lambda: snip("save")), ("shift+print saves the screen", lambda: press("screen"))):
+        before = shots()
+        go()
+        new = until(lambda: {n for n in shots() - before if os.path.getsize(f"{SHOTS}/{n}")}, 4) or set()
+        check(what, len(new) == 1)
+        check(what.split()[0] + " also copies it", until(lambda: size(run("wl-paste", "-t", "image/png"))), say("wl-paste", "--list-types"))
+        until(lambda: not subprocess.run(["pgrep", "-f", "svc/shot.sh"], stdout=subprocess.DEVNULL).returncode == 0)
+        clean(new)
 
 
-def extras():
-    shell.rested("org.gnome.Nautilus")
-    check("resting on an icon shows its windows", until(lambda: shell.preview()["windows"] == 2), shell.preview())
-    picture("previews", 0.2, bottom(1000, 280))
-    shell.unrested()
-
-    one, two = ours
-    x, y, w, h = area()
-    press("snap")
-    check("super+z shows the layouts", until(shell.snapping))
-    picture("layouts")
-    shell.snapTo(["0,0,4,12", "4,0,8,12"], 1)
-    check("and puts two windows there", until(lambda: {tuple(window(a)["size"]) for a in ours} == {(w * 4 // 12, h), (w - w * 4 // 12, h)}), [window(a)["size"] for a in ours])
-    key("up")
-    lua(f'window_press("{one}", "show")')
-    key("up")
-
-    press("emoji")
-    check("super+. shows emoji", until(lambda: "\U0001f355" in shell.emoji("pizza")))
-    picture("emoji", 0.3, middle(500, 480))
-    check("and it stays open", shell.panel() == "emoji")
-    shell.rest()
-    check("typing emoji", shutil.which("wtype"), "no wtype")
-
+def drawing():
     press("screenshot")
     until(lambda: shell.choose(0, 40, 500, 400), 4)
     for tool, points in (("pen", [[250 + 3 * i, 200 + 8 * (i % 7)] for i in range(40)]), ("highlight", [[40, 160], [200, 160]]), ("arrow", [[420, 300], [300, 260]]),
@@ -549,31 +532,17 @@ def extras():
         with open(f"{out}/drawn.png", "wb") as file:
             file.write(got)
 
-    lua(f'window_top("{two}")')
-    lua(f'window_press("{one}", "show")')
-    check("a window stays on top", until(lambda: focused() == one and "ontop" in str(window(two)["tags"]) and window(two)["size"][0] < w), (window(two)["tags"], window(two)["size"]))
-    picture("on-top", 0.1)
-    lua(f'window_press("{two}", "show")')
-    until(lambda: focused() == two)
-    key("up")
-    check("and not once it fills the screen", until(lambda: "ontop" not in str(window(two)["tags"])), window(two)["tags"])
 
-    before = {c["address"] for c in clients()}
-    lua("terminal_press()")
-    there = until(lambda: next((c for c in clients() if c["address"] not in before and c["size"] == [w, h]), None), 8)
-    check("super+` opens a terminal", there and there["workspace"]["name"] == str(WORKSPACE), there and (there["at"], there["size"], there["class"]))
-    picture("terminal", 0.3)
-    if there:
-        do(f'hl.dsp.window.close({{ window = "address:{there["address"]}" }})')
-        until(lambda: there["address"] not in {c["address"] for c in clients()})
-    lua(f'window_press("{one}", "show")')
-    lua(f'window_press("{two}", "show")')
-    until(lambda: focused() == two)
-
+def reading():
     press("screenshot")
     until(lambda: shell.snip("text", 0, 40, 220, 300), 4)
     check("copies the text in a picture", until(lambda: shell.recording()["note"], 6) == "Text copied" and "Documents" in say("wl-paste", "-n"), shell.recording()["note"])
 
+
+VIDEOS = os.path.expanduser("~/Videos/Recordings")
+
+
+def recording():
     before = set(os.listdir(VIDEOS)) if os.path.isdir(VIDEOS) else set()
     press("screenshot")
     until(lambda: shell.snip("record", 200, 200, 400, 300), 4)
@@ -585,6 +554,66 @@ def extras():
     check("records the screen", began and ended and said["file"] and os.path.getsize(said["file"]) > 1000, said)
     if said["file"].startswith(VIDEOS) and os.path.basename(said["file"]) not in before:
         os.remove(said["file"])
+
+
+# --- previews, layouts, emoji, on top and the terminal
+
+def previews():
+    shell.rested("org.gnome.Nautilus")
+    check("resting on an icon shows its windows", until(lambda: shell.preview()["windows"] == 2), shell.preview())
+    picture("previews", 0.2, bottom(1000, 280))
+    shell.unrested()
+
+
+def layouts():
+    one, two = ours
+    x, y, w, h = area()
+    press("snap")
+    check("super+z shows the layouts", until(shell.snapping))
+    picture("layouts")
+    shell.snapTo(["0,0,4,12", "4,0,8,12"], 1)
+    check("and puts two windows there", until(lambda: {tuple(window(a)["size"]) for a in ours} == {(w * 4 // 12, h), (w - w * 4 // 12, h)}), [window(a)["size"] for a in ours])
+    key("up")
+    lua(f'window_press("{one}", "show")')
+    key("up")
+
+
+def emoji():
+    press("emoji")
+    check("super+. shows emoji", until(lambda: "\U0001f355" in shell.emoji("pizza")))
+    picture("emoji", 0.3, middle(500, 480))
+    check("and it stays open", shell.panel() == "emoji")
+    shell.rest()
+    check("typing emoji", shutil.which("wtype"), "no wtype")
+
+
+def on_top():
+    one, two = ours
+    w = area()[2]
+    lua(f'window_top("{two}")')
+    lua(f'window_press("{one}", "show")')
+    check("a window stays on top", until(lambda: focused() == one and "ontop" in str(window(two)["tags"]) and window(two)["size"][0] < w), (window(two)["tags"], window(two)["size"]))
+    picture("on-top", 0.1)
+    lua(f'window_press("{two}", "show")')
+    until(lambda: focused() == two)
+    key("up")
+    check("and not once it fills the screen", until(lambda: "ontop" not in str(window(two)["tags"])), window(two)["tags"])
+
+
+def terminal():
+    one, two = ours
+    w, h = area()[2:]
+    before = {c["address"] for c in clients()}
+    lua("terminal_press()")
+    there = until(lambda: next((c for c in clients() if c["address"] not in before and c["size"] == [w, h]), None), 8)
+    check("super+` opens a terminal", there and there["workspace"]["name"] == str(WORKSPACE), there and (there["at"], there["size"], there["class"]))
+    picture("terminal", 0.3)
+    if there:
+        do(f'hl.dsp.window.close({{ window = "address:{there["address"]}" }})')
+        until(lambda: there["address"] not in {c["address"] for c in clients()})
+    lua(f'window_press("{one}", "show")')
+    lua(f'window_press("{two}", "show")')
+    until(lambda: focused() == two)
 
 
 # --- what only has to be there
@@ -650,6 +679,97 @@ def animations():
 smooth = []
 
 
+# --- what to try
+
+PAGES = ("wifi", "vpn", "bluetooth", "sound", "display", "battery", "touchpad", "keys", "printers", "defaults", "date", "account", "access", "about")
+COPIES = ("copied", "screenshots", "drawing", "reading", "recording")
+WINDOWS = ("move_windows", "alt_tab", "overview", "layouts", "on_top", "terminal", "previews", "emoji") # these need two windows, and COPIES too
+ALL = (*WINDOWS[:3], "search", "menus", "settings", *WINDOWS[3:], *COPIES, "changes", "power", "animations")
+WHAT = ( # a file that changed, and what has to be tried again. "settings:wifi" is only that page
+    (r"shell/Lock\.qml|LockCard|shell/start\.sh", ""), # the lock screen isn't tried
+    (r"hypr/windows\.lua", "move_windows alt_tab layouts on_top terminal"),
+    (r"hypr/hyprland\.lua", "move_windows animations"),
+    (r"hypr/keys\.lua", "alt_tab search changes"),
+    (r"hypr/look\.lua|svc/(Desk|Sys)\.qml", "changes"),
+    (r"shell/(Beside|Fly)\.qml", "move_windows"),
+    (r"svc/Apps\.qml", "alt_tab search previews"),
+    (r"Switcher|SwitchCard", "alt_tab"),
+    (r"Overview|WorkspaceGrid|svc/Scene", "overview"),
+    (r"SearchCard|svc/Files|files\.sh|svc/Pages", "search"),
+    (r"Clipboard|ClipCard|clip\.sh", "copied"),
+    (r"shell/Screenshot|ui/Snip|shot\.sh", "screenshots drawing reading recording"),
+    (r"svc/Rec\.qml|record\.sh", "recording"),
+    (r"shell/Preview|PreviewCard", "previews"),
+    (r"shell/Snap|SnapCard", "layouts"),
+    (r"[Ee]moji", "emoji"),
+    (r"^ghostty/", "terminal"),
+    (r"shell/Nap|svc/Drives|drives\.sh|DriveWindow|svc/Vpn|vpn\.sh|portal\.py|desktop\.sh", "power"),
+    (r"QuickCard|WifiCard|WifiList|CalendarCard|Tray|AppMenu|BlueList|Meter|Battery(Window|Card)|VpnList|DriveCard|ui/Bar\.qml|svc/Net\.qml|shell\.qml", "menus"),
+    (r"SettingsWindow|svc/(Net\.qml|net\.sh)|WifiList", "settings:wifi"),
+    (r"Wallpaper|ui/Paper", "settings:display"),
+    (r"system\.sh", "settings:account settings:about settings:date settings:display"),
+    (r"svc/Me\.qml|ui/Face", "settings:account"),
+    (r"printers\.sh", "settings:printers"),
+    (r"(defaults|apps)\.sh", "settings:defaults"),
+    (r"svc/Own\.qml", "settings:keys"),
+    (r"svc/(Power\.qml|power\.py|Prefs\.qml)|ui/Graph", "settings:battery"),
+    (r"ui/(Theme|Label|Press|Ic|Card|Button|Toggle|Tile|Slide|Choice|Row36|Group|Option|Drop|Field|Fold|Scroll)\.qml|ui/icons\.js|svc/Run\.qml", "menus settings:wifi settings:display"),
+)
+FILES = {"pointer": "touchpad"} # pages whose file has another name
+NOTED = os.path.expanduser("~/.local/state/rice-tested")
+
+
+def git(*command): return run("git", "-C", HERE, *command).decode(errors="replace")
+
+
+def functions(text):
+    try:
+        return {f.name: ast.dump(f) for f in ast.parse(text).body if isinstance(f, ast.FunctionDef)}
+    except SyntaxError:
+        return {}
+
+
+def needed(files, old_test=""):
+    """the parts that go with these files"""
+    parts = set()
+    for file in files:
+        page = re.fullmatch(r"shell/settings/(\w+)Page\.qml", file)
+        if page:
+            name = page[1].lower()
+            parts.add("settings:" + FILES.get(name, name))
+            continue
+        if file == "test.py": # only the parts that are written differently now
+            before = functions(old_test)
+            parts |= {name if name != "settings" else "settings:wifi" for name, body in functions(open(f"{HERE}/test.py").read()).items() if name in ALL and name in before and before[name] != body}
+            continue
+        found = [names for pattern, names in WHAT if re.search(pattern, file)]
+        if not found and file.startswith(("shell/", "hypr/")) and file != "shell/Test.qml":
+            found = ["menus"]
+        for names in found:
+            parts |= set(names.split())
+    return parts
+
+
+def plan():
+    """everything, or what goes with the files that are new since the last test, and what didn't work then"""
+    if "all" in sys.argv[1:]:
+        return set(ALL)
+    try:
+        noted = json.load(open(NOTED))
+        since, again = noted["commit"], set(noted["bad"])
+    except (OSError, ValueError, KeyError):
+        since, again = "HEAD~1", set()
+    if run("git", "-C", HERE, "cat-file", "-t", since).strip() != b"commit":
+        return set(ALL)
+    return needed(git("diff", "--name-only", since).split(), git("show", f"{since}:test.py")) | again
+
+
+def note(bad):
+    os.makedirs(os.path.dirname(NOTED), exist_ok=True)
+    with open(NOTED, "w") as file:
+        json.dump({"commit": git("rev-parse", "HEAD").strip(), "bad": sorted(bad)}, file)
+
+
 def write(name, text):
     with open(f"{out}/{name}", "w") as file:
         file.write(text)
@@ -664,16 +784,20 @@ def main():
         do(f"hl.dsp.focus({{ workspace = {WORKSPACE} }})")
         until(lambda: workspace() == WORKSPACE)
         picture("bar", part=bottom(1600, 60))
-        start_windows()
         part(everything_else)
-        part(open_windows)
-        for work in (move_windows, alt_tab, overview) if len(ours) == 2 else ():
-            part(work)
-        for work in (search, menus, settings, clipboard, changes, power):
-            part(work)
+        if todo & {*WINDOWS, *COPIES, "animations"}:
+            start_windows()
+            part(open_windows)
+        for name in ALL:
+            if name in COPIES or name == "animations" or name not in todo | ({"settings"} if pages else set()) or name in WINDOWS and len(ours) < 2:
+                continue
+            part(globals()[name], *([pages] if name == "settings" else []))
+        copies = [name for name in COPIES if name in todo]
+        if copies and len(ours) == 2:
+            part(clipboard, copies)
         shell.pace(1)
         lua("hl.config({ animations = { enabled = true } })")
-        if len(ours) == 2:
+        if "animations" in todo and len(ours) == 2:
             part(animations)
     finally:
         for undo in (shell.rest, shell.closeSettings, lambda: shell.pace(1), lambda: lua("animations(1)"), lambda: lua("hl.config({ animations = { enabled = true } })"),
@@ -693,9 +817,11 @@ def main():
             one.result()
         except Exception as error:
             check("a picture", False, error)
+    missed = {name for name in todo if name in (*WINDOWS, *COPIES, "animations") and len(ours) < 2}
+    note({f"settings:{page}" for page in pages} | broken - {"settings"} if "settings" in broken else {name for name in broken | missed if name in ALL})
     log = say("qs", "-c", "rice", "log")
     warnings = [line for line in log.splitlines() if re.search(r"\.qml\b|ERROR", line)]
-    write("results.txt", f"{len(results) - len(bad)} of {len(results)} in {took:.1f} s\n\n"
+    write("results.txt", f"{len(results) - len(bad)} of {len(results)} in {took:.1f} s\ntried: {told}\n\n"
           + "".join(f"{'ok  ' if good else 'BAD '} {name}{'' if good else '  ' + note}\n" for name, good, note in results)
           + "\n" + "\n".join(smooth) + "\n\nseconds: " + ", ".join(steps) + "\n")
     write("shell.log", "\n".join(warnings) + "\n\n" + "\n".join(line for line in log.splitlines() if "textinput" not in line))
@@ -725,7 +851,14 @@ signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
 shell = Shell()
 if not shell.file:
     check("the test's own socket", False, "slower without it")
-print("trying everything, hands off for a few seconds")
+todo = plan()
+pages = [page for page in PAGES if "settings" in todo or f"settings:{page}" in todo]
+told = "everything" if todo >= set(ALL) else ", ".join([name.replace("_", " ") for name in ALL if name in todo and name != "settings"] + [page + " settings" for page in pages])
+if not todo:
+    note(())
+    print("nothing new to test")
+    sys.exit()
+print(f"trying {told}. hands off for a few seconds")
 side, packing = ThreadPoolExecutor(16), []
 top = tempfile.mkdtemp(prefix="rice-")
 out = f"{top}/pictures"

@@ -320,16 +320,6 @@ function terminal_press() windows.terminal() end -- for ../test.py
 
 local function adopt(w)
     if known(w) or w.pinned then return end
-    if tagged(w, "dropped") then -- the terminal super+` used to hide, a normal window from now on
-        local here, r = hl.get_active_workspace(), ref(w.address)
-        run(
-            hl.dsp.window.tag({ tag = "-dropped", window = r }),
-            hl.dsp.window.tag({ tag = "+placed", window = r }),
-            hl.dsp.window.set_prop({ prop = "rounding", value = "unset", window = r }),
-            hl.dsp.window.move({ workspace = here and here.id or 1, follow = false, window = r })
-        )
-        return put(get(w.address) or w, "fill")
-    end
     if w.class == "org.quickshell" then -- settings, starts small and then works like the rest
         run(hl.dsp.window.tag({ tag = "+placed", window = ref(w.address) }))
         places[w.address] = "free"
