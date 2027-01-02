@@ -48,6 +48,7 @@ hl.config({
 -- short and quiet, nothing bounces
 hl.curve("out", { type = "bezier", points = { { 0.2, 0 }, { 0, 1 } } })
 function animations(pace) -- `rice test` films them slowly
+    slowness = pace
     hl.animation({ leaf = "global", enabled = true, speed = 1.5 * pace, bezier = "out" })
     hl.animation({ leaf = "windowsIn", enabled = true, speed = 1.8 * pace, bezier = "out", style = "popin 95%" })
     hl.animation({ leaf = "windowsOut", enabled = true, speed = 1 * pace, bezier = "out", style = "popin 97%" })
@@ -59,7 +60,7 @@ animations(1)
 -- menus fade, but not the bar and what has to be there at once. settings is a normal small window
 hl.layer_rule({
     name = "no-anim",
-    match = { namespace = "^(noctalia-.+|rice-(bar|overview|screenshot|switch))$" },
+    match = { namespace = "^(noctalia-.+|rice-(bar|overview|screenshot|switch|fly))$" },
     no_anim = true,
 })
 hl.window_rule({

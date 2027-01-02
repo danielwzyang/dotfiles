@@ -12,6 +12,7 @@ Card {
     property bool nightLight: false
     property string battery: ""
     property string batteryIcon: "battery-5"
+    property int batteryLevel: 0
 
     property var song: null // {title, artist, art, playing, next, previous}
     signal media(string what)
@@ -136,7 +137,7 @@ Card {
     }
     Item {
         width: parent.width; height: Theme.row
-        Ic { x: 10; anchors.verticalCenter: parent.verticalCenter; name: root.batteryIcon }
+        Ic { x: 10; anchors.verticalCenter: parent.verticalCenter; name: root.batteryIcon; color: Theme.charge(root.batteryLevel) }
         Label { x: 36; anchors.verticalCenter: parent.verticalCenter; text: root.battery; color: Theme.muted }
         Row {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }

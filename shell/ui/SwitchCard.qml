@@ -8,6 +8,7 @@ Rectangle {
     property var windows: []
     property int current: 0
     property Component preview: null
+    property int most: 5 // next to each other
     signal pick(int index)
 
     color: Theme.raised
@@ -28,7 +29,7 @@ Rectangle {
     Grid {
         id: grid
         x: 8; y: 8
-        columns: Math.min(5, root.windows.length)
+        columns: Math.min(root.most, root.windows.length)
         spacing: 4
         Repeater {
             model: root.windows

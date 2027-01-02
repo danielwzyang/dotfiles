@@ -19,6 +19,7 @@ Scope {
     property var previews
     property var emoji
     property var snap
+    property var beside
 
     IpcHandler {
         target: "test"
@@ -77,6 +78,8 @@ Scope {
         useEmoji: () => emoji.card.use(emoji.card.results[0]),
         snapping: () => snap.visible,
         snapTo: (parts, index) => snap.card.pick(parts, index),
+        beside: () => beside.visible ? beside.windows.length : 0,
+        pickBeside: index => beside.pick(index),
         recording: () => ({ running: Rec.running, seconds: Rec.seconds, file: Rec.file, note: Note.text }),
         clips: () => clipboard.count,
         volume: (to, muted) => { Sys.speaker.volume = to; Sys.speaker.muted = muted; },

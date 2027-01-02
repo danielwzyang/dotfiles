@@ -28,6 +28,7 @@ ShellRoot {
     // going to another window or workspace closes what is open
     Connections { target: Hyprland; function onActiveToplevelChanged() { if (Hyprland.activeToplevel && root.panel !== "overview") root.panel = ""; } function onFocusedWorkspaceChanged() { if (root.panel !== "overview") root.panel = ""; } }
     onPanelChanged: {
+        if (panel) beside.close();
         if (panel === "wifi") Net.refresh();
         if (panel === "quick") Sys.readBrightness();
     }
@@ -77,6 +78,7 @@ ShellRoot {
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
     Variants {
+        id: bars
         model: Quickshell.screens
         PanelWindow {
             required property var modelData
@@ -87,7 +89,9 @@ ShellRoot {
             WlrLayershell.namespace: "rice-bar"
             WlrLayershell.layer: Apps.overVideo ? WlrLayer.Overlay : WlrLayer.Top
 
+            property alias bar: bar
             Bar {
+                id: bar
                 anchors.fill: parent
                 apps: Apps.bar
                 open: root.panel
@@ -95,7 +99,7 @@ ShellRoot {
                 signIn: Net.signIn
                 soundIcon: Sys.soundIcon
                 batteryIcon: Sys.batteryIcon
-                batteryLow: Sys.batteryLow
+                batteryLevel: Sys.batteryLevel
                 now: clock.date
                 charge: Sys.hasBattery ? Math.round(Sys.charge * 100) + "%" : ""
                 tray: SystemTray.items.values.length > 0
@@ -198,6 +202,7 @@ ShellRoot {
             song: Media.song
             onMedia: what => Media.press(what)
             batteryIcon: Sys.batteryIcon
+            batteryLevel: Sys.batteryLevel
             onSetVolume: to => Sys.setVolume(to)
             onToggleMute: Sys.toggleMute()
             outputs: Sys.outputs.map(n => ({ name: n.description || n.name, on: n === Pipewire.defaultAudioSink }))
@@ -215,6 +220,8 @@ ShellRoot {
     GlobalShortcut { name: "snap-hover"; description: "Window layouts from the square button"; onPressed: if (!root.panel && !lock.locked) { snap.byMouse = true; root.panel = "snap"; } }
     GlobalShortcut { name: "snap-away"; description: "The square button was pressed"; onPressed: if (root.panel === "snap") root.panel = "" }
     Snap { id: snap; open: root.panel === "snap"; onClose: if (root.panel === "snap") root.panel = "" }
+    Beside { id: beside; onOpened: root.panel = "" }
+    Fly { spot: id => bars.instances[0]?.bar.spot(id) ?? width / 2 }
     Overview { id: grid; open: root.panel === "overview"; onClose: root.panel = "" }
     GlobalShortcut { name: "clipboard"; description: "Clipboard"; onPressed: root.toggle("clipboard") }
     Clipboard {
@@ -228,5 +235,5 @@ ShellRoot {
     BatteryWindow { id: low }
     Lock { id: lock; onLockedChanged: if (locked) root.panel = "" }
     Switcher { id: switcher; onStarted: root.panel = "" }
-    Test { shell: root; card: () => menu.item; shot: shot; overview: grid; switcher: switcher; clipboard: clips; meter: meter; battery: low; previews: previews; emoji: emoji; snap: snap }
+    Test { shell: root; card: () => menu.item; shot: shot; overview: grid; switcher: switcher; clipboard: clips; meter: meter; battery: low; previews: previews; emoji: emoji; snap: snap; beside: beside }
 }

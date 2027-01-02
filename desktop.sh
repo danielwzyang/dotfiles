@@ -61,6 +61,16 @@ gsettings set org.gnome.desktop.interface cursor-size 24
 # the packs from before
 rm -rf "$icons"/{Patel,Colloid,Colloid-Dark,Colloid-Light,Colloid-dark,Colloid-light,Bibata-Modern-Ice} "$icons"/{Colloid,Bibata}.version
 
+# same colors too. what was there before is kept as gtk.css.before
+mkdir -p ~/.config/gtk-4.0
+css=~/.config/gtk-4.0/gtk.css
+if { [ -e "$css" ] || [ -L "$css" ]; } && [ "$(readlink "$css")" != "$dir/gtk/gtk.css" ]; then mv "$css" "$css.before"; fi
+ln -sfn "$dir/gtk/gtk.css" "$css"
+
+# as warm as in gnome
+warm="$(gsettings get org.gnome.settings-daemon.plugins.color night-light-temperature 2>/dev/null | grep -oE '[0-9]+$' || true)"
+if [ -n "$warm" ]; then printf '[nightlight]\ntemperature_night = %s\n' "$warm" > ~/.config/noctalia/night.toml; fi
+
 # same font as the bar and menus
 gsettings set org.gnome.desktop.interface font-name 'Geist 11'
 

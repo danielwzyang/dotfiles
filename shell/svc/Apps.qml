@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
+import "../ui"
 
 // windows, newest first, and what the bar shows: pinned apps, then the other open ones
 Singleton {
@@ -59,7 +60,9 @@ Singleton {
 
     function entry(id) { return DesktopEntries.byId(id) ?? DesktopEntries.heuristicLookup(id); }
     function idOf(w) { return entry(w.appId)?.id ?? w.appId; }
-    function image(id) {
+    readonly property var images: ({}) // finding one takes a while
+    function image(id) { return images[id] ?? (images[id] = look(id)); }
+    function look(id) {
         const name = id === "org.quickshell" ? "preferences-system" : entry(id)?.icon ?? id; // our settings window
         return name.startsWith("/") ? "file://" + name : Quickshell.iconPath(name, "application-x-executable");
     }
@@ -112,6 +115,34 @@ Singleton {
         } catch (error) { return []; }
     }
 
+    // what you use, every use counts a little less than the next one
+    property alias used: kept.used
+    property string last
+    onActiveChanged: { track(); use(); }
+    function use() {
+        const id = active ? idOf(active) : "";
+        if (!id || id === last || Theme.pace !== 1) return; // the test doesn't count
+        last = id;
+        const next = {};
+        for (const key in used) if (used[key] > .1) next[key] = used[key] * .99;
+        next[id] = (next[id] ?? 0) + 1;
+        used = next;
+    }
+    FileView {
+        path: Quickshell.statePath("used.json")
+        printErrors: false
+        onAdapterUpdated: writeAdapter()
+        JsonAdapter { id: kept; property var used: ({}) }
+    }
+
+    readonly property var apps: DesktopEntries.applications.values.filter(e => !e.noDisplay && e.id !== "org.gnome.Settings") // ours is the one here
+        .map(e => ({ e, n: e.name.toLowerCase() })).sort((a, b) => a.n < b.n ? -1 : a.n > b.n ? 1 : 0).map(x => x.e)
+    // the icons of the first ones are read before search opens
+    readonly property var warm: Instantiator {
+        model: root.apps.length ? root.find("").map(x => x.image) : []
+        Image { required property string modelData; source: modelData; sourceSize: Qt.size(48, 48) }
+    }
+
     function find(text) {
         const want = text.trim().toLowerCase();
         const score = e => {
@@ -124,16 +155,16 @@ Singleton {
         const mine = bar.map(b => b.id);
         const more = want.length < 2 ? [] : extras.map(([id, icon, name, words]) => ({ id, icon, name, note: id.startsWith("page:") ? "Settings" : "",
             s: name.toLowerCase().startsWith(want) ? 0 : (name + " " + words).toLowerCase().split(" ").some(w => w.startsWith(want)) ? 2 : 9 }));
-        return sum(text).concat(DesktopEntries.applications.values.filter(e => !e.noDisplay && e.id !== "org.gnome.Settings") // ours is the one here
-            .map(e => ({ e, s: want ? score(e) : 0, p: mine.includes(e.id) ? mine.indexOf(e.id) : 99 }))
+        return sum(text).concat(apps
+            .map((e, n) => ({ e, n, s: want ? score(e) : 0, u: used[e.id] ?? 0, p: mine.includes(e.id) ? mine.indexOf(e.id) : 99 }))
             .filter(x => x.s < 9)
-            .sort((a, b) => a.s - b.s || a.p - b.p || a.e.name.localeCompare(b.e.name))
+            .sort((a, b) => a.s - b.s || b.u - a.u || a.p - b.p || a.n - b.n)
             .map(x => ({ id: x.e.id, name: x.e.name, app: true, note: "", s: x.s }))
             .concat(more.filter(x => x.s < 9))
             .map((x, i) => Object.assign(x, { i })) // qml's sort mixes up equal ones in a long list
             .sort((a, b) => a.s - b.s || a.i - b.i)
             .slice(0, 7 - sum(text).length))
-            .map(x => x.app ? Object.assign(x, { image: image(x.id) }) : x); // finding an icon takes a while
+            .map(x => x.app ? Object.assign(x, { image: image(x.id) }) : x);
     }
 
     function track() {
@@ -143,7 +174,6 @@ Singleton {
         if (active && next.includes(active)) next = [active, ...next.filter(w => w !== active)];
         recent = next;
     }
-    onActiveChanged: track()
     Connections { target: ToplevelManager.toplevels; function onValuesChanged() { root.track(); } }
     Component.onCompleted: track()
 

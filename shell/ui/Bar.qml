@@ -11,7 +11,7 @@ Rectangle {
     property bool signIn: false
     property string soundIcon: "volume-2"
     property string batteryIcon: "battery-5"
-    property bool batteryLow: false
+    property int batteryLevel: 0 // see Theme.charge
     property date now: new Date()
     property string charge: "" // 82%
     property bool tray: false // apps that only have an icon
@@ -31,6 +31,12 @@ Rectangle {
             while (at < icons.count && icons.get(at).key !== id) at++;
             if (at === icons.count) icons.insert(i, { key: id }); else if (at !== i) icons.move(at, i, 1);
         });
+    }
+
+    // the middle of an app's icon
+    function spot(id) {
+        for (let i = 0; i < apps.length; i++) { const item = rows.itemAt(i); if (item?.key === id) return item.mapToItem(root, item.width / 2, 0).x; }
+        return width / 2;
     }
 
     signal toggle(string panel)
@@ -68,6 +74,7 @@ Rectangle {
         }
 
         Repeater {
+            id: rows
             model: icons
             Press {
                 id: app
@@ -182,8 +189,8 @@ Rectangle {
                 anchors.centerIn: parent
                 spacing: 10
                 Ic { anchors.verticalCenter: parent.verticalCenter; name: root.soundIcon; size: 20 }
-                Ic { anchors.verticalCenter: parent.verticalCenter; name: root.batteryIcon; size: 22; color: root.batteryLow ? Theme.warn : Theme.muted }
-                Label { visible: !!root.charge; anchors.verticalCenter: parent.verticalCenter; text: root.charge; color: root.batteryLow ? Theme.warn : Theme.muted; font { pixelSize: Theme.small; features: ({ "tnum": 1 }) } }
+                Ic { anchors.verticalCenter: parent.verticalCenter; name: root.batteryIcon; size: 22; color: Theme.charge(root.batteryLevel) }
+                Label { visible: !!root.charge; anchors.verticalCenter: parent.verticalCenter; text: root.charge; color: Theme.charge(root.batteryLevel); font { pixelSize: Theme.small; features: ({ "tnum": 1 }) } }
             }
         }
         Press {

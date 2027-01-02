@@ -230,7 +230,7 @@ FloatingWindow {
     Component {
         id: battery
         Group {
-            Option { title: Sys.batteryText; note: Sys.hasBattery && Sys.battery.healthSupported ? "Holds " + Math.round(Sys.battery.healthPercentage) + "% of what it did new" : ""; Ic { name: Sys.batteryIcon; size: 20 } }
+            Option { title: Sys.batteryText; note: Sys.hasBattery && Sys.battery.healthSupported ? "Holds " + Math.round(Sys.battery.healthPercentage) + "% of what it did new" : ""; Ic { name: Sys.batteryIcon; size: 20; color: Theme.charge(Sys.batteryLevel) } }
             Option {
                 title: "Mode"
                 Choice {

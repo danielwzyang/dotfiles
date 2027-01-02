@@ -53,7 +53,7 @@ Singleton {
     readonly property real charge: battery?.percentage ?? 0
     readonly property bool charging: battery?.state === UPowerDeviceState.Charging || battery?.state === UPowerDeviceState.FullyCharged || battery?.state === UPowerDeviceState.PendingCharge
     readonly property string batteryIcon: !hasBattery ? "battery-charge-10" : (charging ? "battery-charge-" : "battery-") + Math.round(charge * 10)
-    readonly property bool batteryLow: hasBattery && !charging && charge <= .15
+    readonly property int batteryLevel: !hasBattery || charging ? 0 : charge <= .15 ? 2 : charge <= .3 ? 1 : 0 // yellow, then red
     readonly property string batteryText: {
         if (!hasBattery) return "Plugged in";
         const left = charging ? battery.timeToFull : battery.timeToEmpty;

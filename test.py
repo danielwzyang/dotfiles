@@ -248,6 +248,17 @@ def move_windows():
     check("comes back from the taskbar", until(lambda: window(two)["workspace"]["id"] == WORKSPACE and focused() == two))
     key("up")
     until(lambda: at(two, x, y, w, h))
+    lua(f'window_press("{one}", "minimize")')
+    until(lambda: window(one)["workspace"]["name"] == f"special:min{WORKSPACE}")
+    lua(f'window_press("{two}", "show")')
+    until(lambda: focused() == two)
+    key("left")
+    check("side by side asks what goes there", until(lambda: shell.beside() == 1), shell.beside())
+    picture("beside", 0.2)
+    shell.pickBeside(0)
+    check("and puts it there", until(lambda: at(two, x, y, half, h) and at(one, x + half, y, w - half, h)), (window(one)["at"], window(two)["at"]))
+    key("up")
+    until(lambda: at(two, x, y, w, h))
     key("desktop")
     check("show the desktop", until(lambda: all(window(a)["workspace"]["name"] == f"special:min{WORKSPACE}" for a in ours)))
     key("desktop")
@@ -567,8 +578,8 @@ def animations():
     film("side-by-side", lambda: key("left"))
     key("down")
     time.sleep(0.5)
-    key("down")
-    lua(f'window_press("{ours[1]}", "show")')
+    film("minimize", lambda: key("down"), seconds=1)
+    film("back", lambda: lua(f'window_press("{ours[1]}", "show")'), seconds=1.2)
     until(lambda: focused() == ours[1])
     film("workspace", lambda: do(f"hl.dsp.focus({{ workspace = {NEXT} }})"))
     do(f"hl.dsp.focus({{ workspace = {WORKSPACE} }})")
@@ -633,7 +644,9 @@ def main():
     write("bluetooth.txt", without_addresses("\n\n".join((
         say("hostnamectl"), say("bluetoothctl", "show"), *blue.result(), sounds.result(), say("rpm", "-q", "bluez", "pipewire", "wireplumber"),
         say("journalctl", "-b", "-q", "--no-pager", "-o", "cat", "-n", "60", "-u", "bluetooth"), say("journalctl", "-b", "-q", "--no-pager", "-o", "cat", "-n", "40", "--user", "-u", "wireplumber")))))
-    write("info.txt", "\n".join((say("rpm", "-q", "hyprland", "quickshell", "noctalia", "qt6-qtbase"), hypr("/monitors"), lua_notes,
+    write("info.txt", "\n".join((say("rpm", "-q", "hyprland", "quickshell", "noctalia", "qt6-qtbase"),
+                                 say("gsettings", "get", "org.gnome.settings-daemon.plugins.color", "night-light-temperature"), say("gsettings", "get", "org.gnome.desktop.interface", "gtk-theme"),
+                                 "GTK_THEME=" + os.environ.get("GTK_THEME", ""), say("sh", "-c", "cat ~/.config/noctalia/night.toml; ls -l ~/.config/gtk-4.0 | cut -c1-10,40-; head -c 1500 ~/.config/gtk-4.0/gtk.css.before"), hypr("/monitors"), lua_notes,
                                  json.dumps([{k: w[k] for k in ("class", "at", "size", "workspace", "floating", "tags")} for w in clients()], indent=1))))
     print(f"{len(results) - len(bad)} of {len(results)} things work, tried in {took:.0f} seconds")
 

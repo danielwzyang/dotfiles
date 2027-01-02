@@ -124,7 +124,15 @@ local function leave(address)
     team[address] = nil
 end
 
+-- the shell is asking what goes next to this one, see ../shell/Beside.qml
+local picking
+local function pick(w, empty)
+    picking = w and w.address
+    run(hl.dsp.event("rice-pick," .. (picking or "") .. "," .. table.concat(empty or {}, ";")))
+end
+
 local function put(w, place, b)
+    if picking == w.address then pick() end
     leave(w.address)
     local now = places[w.address]
     if now == "free" and place ~= "free" then
@@ -167,9 +175,29 @@ local function previous(w)
     return best
 end
 
--- this one on one half, and the one before it on the other
+-- minimized windows wait on a hidden workspace of their own, min1 for workspace 1 and so on
+local function away(w) return w and w.workspace and tonumber((w.workspace.name or ""):match("^special:min(%d+)$")) end
+
+-- with more than one to pick from it asks. one that is minimized never comes back by itself
+local function choice(w, room)
+    local open, hidden = 0, 0
+    for _, o in ipairs(hl.get_windows()) do
+        if o.address ~= w.address and o.workspace and known(o) and o.fullscreen == 0 then
+            if o.workspace.id == w.workspace.id then open = open + 1 end
+            if away(o) == w.workspace.id then hidden = hidden + 1 end
+        end
+    end
+    return open + hidden > room or hidden > 0
+end
+
+-- this one on one half, and another on the other
 local function half(w, side)
     local old = get(partner[w.address])
+    if not old and choice(w, 1) then
+        put(w, side)
+        raise(w)
+        return pick(w, { side == "left" and "6,0,6,12" or "0,0,6,12" })
+    end
     local other = old or previous(w)
     part(w.address)
     if other then
@@ -187,6 +215,15 @@ function window_snap(address, i, layout)
     local w = get(address)
     if not w or not known(w) or w.fullscreen ~= 0 or w.workspace.id < 1 or not layout[i] then return end
     if #layout == 2 and layout[1] == "0,0,6,12" and layout[2] == "6,0,6,12" then return half(w, i == 1 and "left" or "right") end
+    if choice(w, #layout - 1) then
+        local other, empty = get(part(address)), {}
+        put(w, layout[i])
+        if other and places[other.address] ~= "free" then put(other, "fill") end
+        raise(w)
+        run(hl.dsp.focus({ window = ref(address) }))
+        for k, place in ipairs(layout) do if k ~= i then empty[#empty + 1] = place end end
+        return pick(w, empty)
+    end
     local rest = {}
     for _, o in ipairs(hl.get_workspace_windows(w.workspace)) do
         if o.address ~= address and known(o) and o.fullscreen == 0 then rest[#rest + 1] = o end
@@ -251,9 +288,7 @@ local function adopt(w)
 end
 
 hl.on("window.open", adopt)
--- minimized windows wait on a hidden workspace of their own, min1 for workspace 1 and so on
 local moving = false
-local function away(w) return w and w.workspace and tonumber((w.workspace.name or ""):match("^special:min(%d+)$")) end
 -- its dialogs go along
 local function send(w, workspace, resize)
     local all = { w }
@@ -275,16 +310,88 @@ function window_to(address, n)
     -- a normal move also needs the move handler to fill both halves
     send(w, home and "special:min" .. n or n, not home)
 end
-function windows.minimize(w)
-    if not w or not known(w) or away(w) or w.fullscreen ~= 0 or w.workspace.id < 1 then return end
-    send(w, "special:min" .. w.workspace.id)
+
+-- ../shell/Fly.qml shows a picture of the window going into its icon and back out of it. it says when the
+-- picture is there and when it has landed, and without an answer all of it just happens
+local flying = {}
+local function prop(address, all)
+    if not get(address) then return end
+    for name, value in pairs(all) do run(hl.dsp.window.set_prop({ prop = name, value = value, window = ref(address) })) end
 end
-function windows.restore(w)
-    local home = away(w)
-    if not home then return end
-    send(w, home)
-    run(hl.dsp.focus({ window = ref(w.address) }))
+local function wait_for(address, ms, fn)
+    local function go(answered)
+        if flying[address] ~= go then return end
+        flying[address] = nil
+        fn(answered)
+    end
+    flying[address] = go
+    soon(ms, go)
 end
+function window_ready(address, answered) if flying[address] then flying[address](answered) end end
+local function fly(w, how, fn)
+    wait_for(w.address, 200, fn)
+    run(hl.dsp.event(table.concat({ "rice-fly", how, w.address, w.at.x, w.at.y, w.size.x, w.size.y, places[w.address] == "free" and 10 or 0 }, ",")))
+end
+
+local function hide(w)
+    if w and not away(w) and w.workspace and w.workspace.id > 0 then send(w, "special:min" .. w.workspace.id) end
+end
+function windows.minimize(w, others) -- the others go with it, without a picture
+    if not w or not known(w) or away(w) or w.fullscreen ~= 0 or w.workspace.id < 1 or flying[w.address] then return end
+    local address = w.address
+    if picking == address then pick() end
+    fly(w, "shrink", function(answered)
+        if answered then prop(address, { no_anim = "1" }) end
+        for _, a in ipairs(others or {}) do hide(get(a)) end
+        hide(get(address))
+        if answered then soon(100, function() prop(address, { no_anim = "unset" }) end) end
+    end)
+end
+function windows.restore(w, quiet)
+    if not away(w) or flying[w.address] then return end
+    local address = w.address
+    local function back()
+        local now = get(address)
+        local home = away(now)
+        if not home then return end
+        send(now, home)
+        if not quiet then run(hl.dsp.focus({ window = ref(address) })) end
+    end
+    fly(w, "grow", function(answered)
+        if not answered then return back() end
+        -- there and focused at once, only not to be seen until the picture has its place
+        prop(address, { no_anim = "1" })
+        prop(address, { opacity = "0", opacity_inactive = "0" })
+        back()
+        wait_for(address, 200 + 300 * (slowness or 1), function()
+            prop(address, { opacity = "1", opacity_inactive = "1" })
+            soon(100, function() prop(address, { no_anim = "unset" }) end)
+        end)
+    end)
+end
+
+-- picked in the shell: `other` goes next to this one
+function window_beside(address, other, place, last)
+    local w, o = get(address), get(other)
+    if last and picking == address then picking = nil end
+    if not w or not o or not known(o) or o.fullscreen ~= 0 then return end
+    if away(o) then send(o, w.workspace.id) end
+    local alone = get(part(other))
+    if alone and places[alone.address] ~= "free" then put(alone, "fill") end
+    place = ({ ["0,0,6,12"] = "left", ["6,0,6,12"] = "right" })[place] or place
+    put(o, place)
+    raise(o)
+    local mine = places[address]
+    if (mine == "left" and place == "right") or (mine == "right" and place == "left") then
+        partner[address], partner[other] = other, address
+    else
+        local all = team[address] or { address }
+        all[#all + 1] = other
+        team[address], team[other] = all, all
+    end
+    run(hl.dsp.focus({ window = ref(address) }))
+end
+function window_alone(address) if picking == address then picking = nil end end
 hl.on("window.minimize", function(w, on)
     local address = w and w.address
     soon(1, function()
@@ -314,13 +421,23 @@ function windows.desktop()
         -- oldest first, so they come back in the same order
         table.sort(open, function(a, b) return a.focus_history_id > b.focus_history_id end)
         cleared[here.id] = {}
+        for i, w in ipairs(open) do cleared[here.id][i] = w.address end
+        -- the one in front is seen going, and its other half
+        local top = open[#open].address
+        local other, rest = partner[top], {}
         for _, w in ipairs(open) do
-            table.insert(cleared[here.id], w.address)
-            windows.minimize(w)
+            if w.address ~= top and w.address ~= other then rest[#rest + 1] = w.address end
         end
-        return
+        windows.minimize(get(other))
+        return windows.minimize(get(top), rest)
     end
-    for _, address in ipairs(cleared[here.id] or {}) do windows.restore(get(address)) end
+    local back = cleared[here.id] or {}
+    local top = back[#back]
+    for _, address in ipairs(back) do
+        local w = get(address)
+        local home = away(w)
+        if address == top or address == partner[top or ""] then windows.restore(w, address ~= top) elseif home then send(w, home) end
+    end
     cleared[here.id] = nil
 end
 
@@ -328,6 +445,8 @@ end
 function desktop_press() windows.desktop() end
 
 hl.on("window.close", function(w)
+    if picking == w.address then pick() end
+    flying[w.address] = nil
     local other = get(part(w.address))
     leave(w.address)
     places[w.address], free[w.address] = nil, nil

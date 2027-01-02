@@ -46,7 +46,7 @@ started = "noctalia msg notification-dnd-set on"
 [nightlight]
 enabled = true
 force = true # all day
-temperature_night = 4000
+temperature_night = 4000 # ../desktop.sh takes the one from gnome
 
 [location]
 custom_schedule = true

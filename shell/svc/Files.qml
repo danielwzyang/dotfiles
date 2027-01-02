@@ -16,7 +16,8 @@ Singleton {
         zip: "application-zip", gz: "application-zip", xz: "application-zip", "7z": "application-zip", rar: "application-zip", doc: "application-msword", docx: "application-msword", odt: "application-msword",
         xls: "application-vnd.ms-excel", xlsx: "application-vnd.ms-excel", csv: "application-vnd.ms-excel", ods: "application-vnd.ms-excel", ppt: "application-vnd.ms-powerpoint", pptx: "application-vnd.ms-powerpoint", odp: "application-vnd.ms-powerpoint" })
 
-    function refresh() { list.running = true; }
+    function refresh() { later.restart(); }
+    Timer { id: later; interval: 250; onTriggered: list.running = true } // not while search opens
     function look(text) {
         wanted = text.trim();
         if (wanted.length > 1) soon.restart(); else { soon.stop(); found = []; }
