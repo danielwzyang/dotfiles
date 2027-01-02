@@ -48,7 +48,10 @@ Rectangle {
         for (let i = 0; i < tiles.count; i++) old.push(tiles.get(i).key);
         for (const key in now) if (!old.includes(key)) tiles.append({ key });
     }
-    color: Qt.rgba(Theme.bg.r * open, Theme.bg.g * open, Theme.bg.b * open, 1) // from the black wallpaper
+    property string wallpaper
+    color: Theme.black
+    Paper { anchors.fill: parent; path: root.wallpaper }
+    Rectangle { anchors.fill: parent; color: Theme.bg; opacity: root.open * (root.wallpaper ? .85 : 1) }
     focus: true
     Keys.onEscapePressed: cancel()
     Keys.onPressed: e => {
@@ -116,6 +119,7 @@ Rectangle {
             color: Theme.black
             border { width: 2; color: box.n === root.current ? Theme.accent : over.containsMouse || box.n === root.picked ? Theme.muted : Theme.line }
             Behavior on border.color { ColorAnimation { duration: Theme.fast } }
+            Paper { anchors { fill: parent; margins: 2 } path: root.wallpaper; opacity: .6 }
             MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: root.go(box.n, null) }
 
             Rectangle {

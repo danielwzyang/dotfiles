@@ -62,7 +62,7 @@ animations(1)
 -- menus fade, but not the bar and what has to be there at once. settings is a normal small window
 hl.layer_rule({
     name = "no-anim",
-    match = { namespace = "^(noctalia-.+|rice-(bar|overview|screenshot|switch|fly))$" },
+    match = { namespace = "^(noctalia-.+|rice-(bar|overview|screenshot|switch|fly|wallpaper))$" },
     no_anim = true,
 })
 hl.window_rule({

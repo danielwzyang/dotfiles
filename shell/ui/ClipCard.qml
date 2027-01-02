@@ -43,35 +43,39 @@ Card {
     }
     Rectangle { width: parent.width; height: 1; color: Theme.line }
     Item { width: 1; height: 8 }
-    ListView {
-        id: list
+    Item { // so the scrollbar can sit on it
         width: parent.width; height: 320
-        model: root.results
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        highlightMoveDuration: Theme.fast
-        delegate: Row36 {
-            id: row
-            required property var modelData
-            required property int index
-            width: list.width; height: 40
-            open: index === list.currentIndex
-            icon: modelData.image && root.thumbnail ? "" : "clipboard"
-            title: modelData.title
-            spare: 32
-            onPressed: root.pick(modelData.id)
-            Loader {
-                x: 6; y: 8; width: 24; height: 24
-                property string number: row.modelData.id
-                sourceComponent: row.modelData.image && root.thumbnail ? root.thumbnail : null
+        ListView {
+            id: list
+            width: parent.width; height: 320
+            model: root.results
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            highlightMoveDuration: Theme.fast
+            delegate: Row36 {
+                id: row
+                required property var modelData
+                required property int index
+                width: list.width; height: 40
+                open: index === list.currentIndex
+                icon: modelData.image && root.thumbnail ? "" : "clipboard"
+                title: modelData.title
+                spare: 32
+                onPressed: root.pick(modelData.id)
+                Loader {
+                    x: 6; y: 8; width: 24; height: 24
+                    property string number: row.modelData.id
+                    sourceComponent: row.modelData.image && root.thumbnail ? root.thumbnail : null
+                }
+                Press {
+                    anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                    width: 28; height: 28
+                    Ic { anchors.centerIn: parent; name: "x"; size: 14 }
+                    onPressed: root.remove(row.modelData.id)
+                }
             }
-            Press {
-                anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
-                width: 28; height: 28
-                Ic { anchors.centerIn: parent; name: "x"; size: 14 }
-                onPressed: root.remove(row.modelData.id)
-            }
+            Label { visible: !list.count; anchors.centerIn: parent; text: field.text ? "Nothing found" : "Clipboard is empty"; color: Theme.subtle }
         }
-        Label { visible: !list.count; anchors.centerIn: parent; text: field.text ? "Nothing found" : "Clipboard is empty"; color: Theme.subtle }
+        Scroll { of: list }
     }
 }

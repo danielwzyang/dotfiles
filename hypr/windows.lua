@@ -338,7 +338,7 @@ function windows.terminal()
     if asked then return end
     asked = true
     soon(5000, function() asked = false end)
-    run(hl.dsp.exec_cmd("gnome-terminal --window || ptyxis --new-window || foot"))
+    run(hl.dsp.exec_cmd("if command -v ghostty >/dev/null; then exec ghostty --gtk-single-instance=false; fi; gnome-terminal --window || ptyxis --new-window || foot"))
 end
 function terminal_press() windows.terminal() end -- for ../test.py
 local function up() if is_down() then run(hl.dsp.workspace.toggle_special("drop")) end end
@@ -346,7 +346,7 @@ local function up() if is_down() then run(hl.dsp.workspace.toggle_special("drop"
 local function adopt(w)
     if known(w) or w.pinned or tagged(w, "dropped") then return end
     local class = (w.class or ""):lower()
-    if asked and (class:match("terminal") or class:match("ptyxis") or class == "foot") then
+    if asked and (class:match("terminal") or class:match("ptyxis") or class:match("ghostty") or class == "foot") then
         asked = false
         local r = ref(w.address)
         run(

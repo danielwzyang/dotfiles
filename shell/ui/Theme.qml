@@ -24,6 +24,12 @@ QtObject {
     readonly property color track: "#1ffff8eb"
     readonly property color scrim: "#99080706"
 
+    // how the clock looks, a setting
+    property bool clock24: false
+    property string dates: "MM/dd/yyyy"
+    function time(at) { return Qt.formatTime(at, clock24 ? "HH:mm" : "h:mm AP"); }
+    function hour(at) { return Qt.formatTime(at, clock24 ? "HH:mm" : "h AP"); }
+
     readonly property string font: "Geist"
     readonly property int small: 12
     readonly property int body: 13
@@ -36,8 +42,9 @@ QtObject {
     readonly property int bar: 48
     readonly property int row: 36
     property real pace: 1 // 0 is no animations and 3 slow ones, for ../../test.py
-    readonly property int fast: 120 * pace
-    readonly property int slow: 180 * pace
-    readonly property int zoom: 240 * pace // a whole screen
+    property bool still: false // no animations, a setting
+    readonly property int fast: still ? 0 : 120 * pace
+    readonly property int slow: still ? 0 : 180 * pace
+    readonly property int zoom: still ? 0 : 240 * pace // a whole screen
     readonly property var ease: [0.2, 0, 0, 1, 1, 1] // patel's one curve
 }

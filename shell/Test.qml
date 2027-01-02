@@ -20,6 +20,7 @@ Scope {
     property var emoji
     property var snap
     property var beside
+    property var nap
 
     IpcHandler {
         target: "test"
@@ -89,6 +90,11 @@ Scope {
         clips: () => clipboard.count,
         volume: (to, muted) => { Sys.speaker.volume = to; Sys.speaker.muted = muted; },
         brightness: to => Sys.setBrightness(to),
+        awake: to => { Sys.awake = to; },
+        nap: to => { nap.trying = to; },
+        napped: () => nap.slept,
+        drives: () => ({ known: Drives.known, drives: Drives.drives }),
+        vpns: () => Vpn.all.map(v => ({ name: v.id === "v2raya" ? v.id : "other", on: v.on })),
         eyes: () => Sys.toggleNightLight(),
         settings: all => { for (const key in all) Desk.set(key, all[key]); },
         missing: names => names.filter(n => !Quickshell.iconPath(n, true)),

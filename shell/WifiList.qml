@@ -40,30 +40,21 @@ Column {
             }
             Fold {
                 shown: Net.asking === item.modelData
-                onShownChanged: if (shown) { field.text = ""; Qt.callLater(() => field.forceActiveFocus()); }
-                Rectangle {
-                    x: 36; width: parent.width - 46; height: 36
-                    radius: Theme.r1
-                    color: Theme.bg
-                    border { width: 1; color: Net.failed ? Theme.warn : Theme.accent }
-                    TextInput {
+                onShownChanged: if (shown) { field.text = ""; Qt.callLater(() => item.network.school ? who.focusIt() : field.focusIt()); }
+                Column {
+                    x: 36; width: parent.width - 46; spacing: 6; bottomPadding: 6
+                    Field { id: who; visible: !!item.network.school; width: parent.width; height: 36; hint: "Your name there, often your mail"; onAccepted: field.focusIt() }
+                    Field {
                         id: field
-                        anchors { fill: parent; leftMargin: 10; rightMargin: 40 }
-                        verticalAlignment: TextInput.AlignVCenter
-                        clip: true
-                        echoMode: eye.shown ? TextInput.Normal : TextInput.Password
-                        color: Theme.fg
-                        font { family: Theme.font; pixelSize: Theme.body }
-                        onAccepted: if (text) { Net.join(item.modelData, text); text = ""; }
-                    }
-                    Label { visible: !field.text; anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter } text: Net.failed || "Password, then Enter"; color: Theme.subtle }
-                    Press {
-                        id: eye
-                        property bool shown: false
-                        anchors { right: parent.right; rightMargin: 3; verticalCenter: parent.verticalCenter }
-                        width: 30; height: 30
-                        onPressed: shown = !shown
-                        Ic { anchors.centerIn: parent; name: eye.shown ? "eye-off" : "eye" }
+                        width: parent.width; height: 36
+                        secret: true
+                        wrong: !!Net.failed
+                        hint: Net.failed || "Password, then Enter"
+                        onAccepted: {
+                            if (!text || (item.network.school && !who.text)) return;
+                            if (item.network.school) Net.enter(item.modelData, who.text, text); else Net.join(item.modelData, text);
+                            text = "";
+                        }
                     }
                 }
             }

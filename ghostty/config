@@ -1,0 +1,29 @@
+# hyprland draws no title bar, so ghostty does, with the same buttons as every other window
+window-decoration = client
+window-theme = ghostty
+window-padding-x = 10
+window-padding-y = 8
+cursor-style-blink = false
+
+# the colors of our shell, see ../shell/ui/Theme.qml
+background = 141311
+foreground = efece6
+cursor-color = efece6
+selection-background = 35322c
+selection-foreground = efece6
+palette = 0=#24221e
+palette = 1=#f07a6a
+palette = 2=#a3b873
+palette = 3=#e0b060
+palette = 4=#82b1f0
+palette = 5=#c9a0dc
+palette = 6=#7fbfb5
+palette = 7=#b3aea5
+palette = 8=#6b675f
+palette = 9=#f59a8c
+palette = 10=#b9cc8c
+palette = 11=#edc684
+palette = 12=#a3c6f5
+palette = 13=#d9b8e8
+palette = 14=#9dd2c9
+palette = 15=#efece6

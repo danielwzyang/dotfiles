@@ -69,7 +69,7 @@ Singleton {
     function image(id) {
         if (images[id]) return images[id];
         const found = look(id);
-        if (entry(id)) images[id] = found; // right after starting the apps aren't known yet
+        if (entry(id) && !found.endsWith("application-x-executable")) images[id] = found; // right after starting the apps aren't known yet
         return found;
     }
     function look(id) {
@@ -115,13 +115,9 @@ Singleton {
     }
     function closeAll(id) { windowsOf(id).forEach(w => w.close()); }
 
-    // settings and actions, found by name next to the apps
+    // actions, found by name next to the apps and the settings in Pages.qml
     readonly property var extras: [
-        ["page:wifi", "wifi", "Wifi", "internet network"], ["page:bluetooth", "bluetooth", "Bluetooth", "headphones mouse"],
-        ["page:sound", "volume-2", "Sound", "volume microphone speaker output"], ["page:display", "sun", "Display", "brightness night light eye comfort blue warm scale size refresh hz resolution screen"],
-        ["page:battery", "battery-5", "Battery", "power saver charge"], ["page:touchpad", "mouse-pointer-2", "Mouse and touchpad", "scroll speed pointer acceleration left handed"],
-        ["page:keys", "keyboard", "Keyboard", "keys shortcuts caps lock escape repeat"], ["page:wifi", "settings", "Settings", "preferences"],
-        ["more:", "settings", "More settings", "gnome printers users date time zone region language default apps accounts vpn accessibility about"],
+        ["page:", "settings", "Settings", "preferences"],
         ["do:clipboard", "clipboard", "Clipboard history", "copy paste"], ["do:screenshot", "camera", "Screenshot", "capture snip text ocr"],
         ["do:record", "record", "Record the screen", "film video capture"], ["do:emoji", "emoji", "Emoji", "smiley symbols"],
         ["do:lock", "lock", "Lock", ""], ["do:suspend", "moon-star", "Sleep", "suspend"], ["do:reboot", "rotate-ccw", "Restart", "reboot"],
@@ -176,8 +172,9 @@ Singleton {
             return e.keywords.some(k => k.toLowerCase().startsWith(want)) || e.genericName.toLowerCase().includes(want) ? 3 : 9;
         };
         const mine = bar.map(b => b.id);
-        const more = want.length < 2 ? [] : extras.map(([id, icon, name, words]) => ({ id, icon, name, note: id.startsWith("page:") ? "Settings" : "",
-            s: name.toLowerCase().startsWith(want) ? 0 : (name + " " + words).toLowerCase().split(" ").some(w => w.startsWith(want)) ? 2 : 9 }));
+        const more = want.length < 2 ? [] : extras.map(([id, icon, name, words]) => ({ id, icon, name, note: "",
+            s: name.toLowerCase().startsWith(want) ? 0 : (name + " " + words).toLowerCase().split(" ").some(w => w.startsWith(want)) ? 2 : 9 }))
+            .concat(Pages.list.map(it => ({ id: it.id, icon: it.icon, name: it.name, note: it.page ? it.page + " settings" : "Settings", s: Pages.score(it, want) })));
         return sum(text).concat(apps
             .map((e, n) => ({ e, n, s: want ? score(e) : 0, u: used[e.id] ?? 0, p: mine.includes(e.id) ? mine.indexOf(e.id) : 99 }))
             .filter(x => x.s < 9)

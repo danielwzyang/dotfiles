@@ -27,7 +27,7 @@ Item {
 
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatTime(root.now, "h:mm AP").replace(/ .*/, "")
+            text: Theme.time(root.now).replace(/ .*/, "")
             font { pixelSize: 96; weight: Font.Medium; features: ({ "tnum": 1 }) }
         }
         Label { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "dddd, MMMM d"); color: Theme.muted; font.pixelSize: 17 }

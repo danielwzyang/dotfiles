@@ -60,26 +60,30 @@ Card {
     }
     Rectangle { width: parent.width; height: 1; color: Theme.line }
     Item { width: 1; height: 8 }
-    GridView {
-        id: grid
+    Item { // so the scrollbar can sit on it
         width: parent.width; height: 7 * 40
-        cellWidth: 40; cellHeight: 40
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        model: root.results
-        highlightMoveDuration: Theme.fast
-        highlight: Rectangle { radius: Theme.r1; color: Theme.press }
-        delegate: Press {
-            required property var modelData
-            required property int index
-            width: 40; height: 40
-            enabled: !!modelData
-            onPressed: root.use(modelData)
-            onHoveredChanged: if (hovered) grid.hovered = index; else if (grid.hovered === index) grid.hovered = -1
-            Text { anchors.centerIn: parent; text: parent.modelData?.emoji ?? ""; font { family: "Noto Color Emoji"; pixelSize: 22 } }
+        GridView {
+            id: grid
+            width: parent.width; height: 7 * 40
+            cellWidth: 40; cellHeight: 40
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            model: root.results
+            highlightMoveDuration: Theme.fast
+            highlight: Rectangle { radius: Theme.r1; color: Theme.press }
+            delegate: Press {
+                required property var modelData
+                required property int index
+                width: 40; height: 40
+                enabled: !!modelData
+                onPressed: root.use(modelData)
+                onHoveredChanged: if (hovered) grid.hovered = index; else if (grid.hovered === index) grid.hovered = -1
+                Text { anchors.centerIn: parent; text: parent.modelData?.emoji ?? ""; font { family: "Noto Color Emoji"; pixelSize: 22 } }
+            }
+            property int hovered: -1
+            Label { visible: !grid.count; anchors.centerIn: parent; text: "Nothing found"; color: Theme.subtle }
         }
-        property int hovered: -1
-        Label { visible: !grid.count; anchors.centerIn: parent; text: "Nothing found"; color: Theme.subtle }
+        Scroll { of: grid }
     }
     Item { width: 1; height: 8 }
     Rectangle { width: parent.width; height: 1; color: Theme.line }

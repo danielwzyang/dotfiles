@@ -30,11 +30,20 @@ Singleton {
         failed = "";
         if (n.connected) { opened = opened === name ? "" : name; return; }
         opened = "";
-        if (n.school && !n.known) return Sys.more("wifi"); // wants a name too, gnome asks for it
-        if (n.secure && !n.known) { asking = asking === name ? "" : name; return; }
+        if ((n.secure || n.school) && !n.known) { asking = asking === name ? "" : name; return; }
         asking = "";
         joining = name;
         run(n.known ? ["nmcli", "connection", "up", "id", name] : ["nmcli", "device", "wifi", "connect", name]);
+    }
+    // a school or work wifi wants your name there too
+    function enter(name, user, password) {
+        failed = "";
+        joining = name;
+        Run.script("school", [name, user], (said, code) => {
+            if (code) failed = "That didn't work, try again"; else asking = "";
+            joining = "";
+            refresh();
+        }, password + "\n");
     }
     function join(name, password) {
         failed = "";
@@ -44,6 +53,7 @@ Singleton {
     function leave(name) { opened = ""; run(["nmcli", "connection", "down", "id", name]); }
     function forget(name) { opened = "";  run(["nmcli", "connection", "delete", "id", name]); }
     function openSignIn() { Quickshell.execDetached(["xdg-open", "http://detectportal.firefox.com/canonical.html"]); }
+    function recheck() { misses = 0; check.running = true; } // after a vpn change
     function run(command) { act.running = false; act.command = command; act.running = true; }
 
     // nmcli -t puts a backslash before a : that is part of a name

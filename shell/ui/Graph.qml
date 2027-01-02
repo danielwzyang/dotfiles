@@ -15,6 +15,17 @@ Item {
         const ago = (1 - (mouse.mouseX - paper.x) / paper.width) * span;
         return points.reduce((best, p) => Math.abs(p[0] - ago) < Math.abs(best[0] - ago) ? p : best);
     }
+    readonly property var hours: {
+        const every = span > 960 ? 6 : span > 480 ? 3 : 1, found = [0], room = span / 12; // not on top of each other or of the edge
+        const at = new Date(now);
+        at.setMinutes(0, 0, 0);
+        at.setHours(at.getHours() - at.getHours() % every);
+        for (let t = at.getTime(); ; t -= every * 3600000) {
+            const ago = (now.getTime() - t) / 60000;
+            if (ago > span - room / 2) return found;
+            if (ago > room) found.push(ago);
+        }
+    }
     onPointsChanged: paper.requestPaint()
     onSpanChanged: paper.requestPaint()
 
@@ -61,13 +72,12 @@ Item {
         }
     }
     Repeater {
-        model: 4
+        model: root.hours
         Label {
-            required property int index
-            readonly property date then: new Date(root.now.getTime() - root.span * (1 - index / 3) * 60000)
-            x: Math.max(10, Math.min(paper.x + paper.width - width, paper.x + paper.width * index / 3 - width / 2))
+            required property var modelData // minutes ago, on a whole hour
+            x: paper.x + paper.width * (1 - modelData / root.span) - width / 2
             y: root.height - 26
-            text: index === 3 ? "Now" : Qt.formatTime(then, "h:mm AP")
+            text: modelData ? Theme.hour(new Date(root.now.getTime() - modelData * 60000)) : "Now"
             color: Theme.subtle; font.pixelSize: Theme.small
         }
     }
@@ -82,7 +92,7 @@ Item {
             x: Math.max(-parent.along + 10, Math.min(paper.x + paper.width - parent.along - width, -width / 2)); y: -6
             width: said.implicitWidth + 16; height: 24; radius: Theme.r1
             color: Theme.press
-            Label { id: said; anchors.centerIn: parent; text: root.near ? Math.round(root.near[1]) + "% at " + Qt.formatTime(new Date(root.now.getTime() - root.near[0] * 60000), "h:mm AP") : ""; font { pixelSize: Theme.small; features: ({ "tnum": 1 }) } }
+            Label { id: said; anchors.centerIn: parent; text: root.near ? Math.round(root.near[1]) + "% at " + Theme.time(new Date(root.now.getTime() - root.near[0] * 60000)) : ""; font { pixelSize: Theme.small; features: ({ "tnum": 1 }) } }
         }
     }
 }

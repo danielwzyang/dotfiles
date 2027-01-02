@@ -13,7 +13,7 @@ main() {
 
     # only asks for the password when there is something new to install
     local want
-    want="$(cat desktop.sh icons/windows.py hypr/buttons/icons/*.svg | sha256sum)"
+    want="$({ command -v ghostty || true; cat desktop.sh icons/windows.py hypr/buttons/icons/*.svg; } | sha256sum)"
     if [ "$(cat ~/.local/state/rice-installed 2>/dev/null)" != "$want" ]; then
         ./desktop.sh
         mkdir -p ~/.local/state
@@ -25,7 +25,6 @@ main() {
     ./buttons.sh || echo "the window buttons did not build, send claude what it says above"
 
     hyprctl reload
-    hyprctl setcursor Windows 24
     pkill -x noctalia || true
     pkill -x 'qs|quickshell' || true
     sleep 1

@@ -181,7 +181,7 @@ Item {
             spacing: 4
             Item {
                 width: 32; height: 32
-                Ic { anchors.centerIn: parent; name: "app-window" }
+                Ic { anchors.centerIn: parent; name: "grip"; color: Theme.subtle }
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.SizeAllCursor
@@ -208,6 +208,7 @@ Item {
                     opacity: root.ready ? 1 : 0.4
                     open: root.tool === modelData
                     onPressed: root.pick(modelData)
+                    onHoveredChanged: root.tip(hovered, this, { pen: "Pen", highlight: "Highlighter", arrow: "Arrow", square: "Box", blur: "Blur" }[modelData])
                     Ic { anchors.centerIn: parent; name: parent.modelData; color: parent.open ? Theme.accent : Theme.fg }
                 }
             }
@@ -231,7 +232,7 @@ Item {
                     }
                 }
             }
-            Press { width: 32; height: 32; enabled: root.marks.length > 0; opacity: enabled ? 1 : 0.4; onPressed: root.undo(); Ic { anchors.centerIn: parent; name: "undo"; color: Theme.fg } }
+            Press { width: 32; height: 32; enabled: root.marks.length > 0; opacity: enabled ? 1 : 0.4; onPressed: root.undo(); onHoveredChanged: root.tip(hovered, this, "Undo, Ctrl+Z"); Ic { anchors.centerIn: parent; name: "undo"; color: Theme.fg } }
             Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: Theme.lineStrong }
             Repeater {
                 model: ["Copy", "Save", "Text", "Record"]
@@ -242,10 +243,24 @@ Item {
                     opacity: root.ready ? 1 : 0.4
                     Label { id: act; anchors.centerIn: parent; text: parent.modelData }
                     onPressed: root.crop(modelData.toLowerCase())
+                    onHoveredChanged: root.tip(hovered, this, { Copy: "Ctrl+C", Save: "Ctrl+S", Text: "Copies the words in it, Ctrl+T", Record: "Films it, Ctrl+R" }[modelData])
                 }
             }
-            Press { width: 32; height: 32; onPressed: root.cancel(); Ic { anchors.centerIn: parent; name: "x" } }
+            Press { width: 32; height: 32; onPressed: root.cancel(); onHoveredChanged: root.tip(hovered, this, "Close, Esc"); Ic { anchors.centerIn: parent; name: "x" } }
         }
+    }
+    // the name of what the mouse rests on
+    property var tipped: null
+    property string tipText
+    function tip(on, what, words) { if (on) { tipText = words; tipped = what; } else if (tipped === what) tipped = null; }
+    Rectangle {
+        readonly property real middle: { pill.x; tools.width; return root.tipped ? root.tipped.mapToItem(root, root.tipped.width / 2, 0).x : 0; }
+        visible: !!root.tipped
+        x: Math.max(8, Math.min(root.width - width - 8, middle - width / 2))
+        y: pill.y > root.height / 2 ? pill.y - height - 8 : pill.y + pill.height + 8
+        width: words.implicitWidth + 20; height: 28; radius: Theme.r1
+        color: Theme.press
+        Label { id: words; anchors.centerIn: parent; text: root.tipText; font.pixelSize: Theme.small }
     }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onPressed: root.cancel() }
 }

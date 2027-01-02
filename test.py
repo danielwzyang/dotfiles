@@ -4,7 +4,7 @@
 it works on an empty workspace with two windows of its own, so nothing of yours is in the pictures except
 the wifi and bluetooth names, and puts back what it changes. first everything without animations, which is quick,
 then the animations by themselves, as rows of small pictures.
-not tried: the lock screen, wifi and bluetooth off, sleep, a second screen
+not tried: the lock screen, wifi and bluetooth off, really sleeping, turning the vpn off, a usb stick, a second screen
 """
 import json, os, re, shutil, signal, socket, struct, subprocess, sys, tempfile, time, zipfile, zlib
 from concurrent.futures import ThreadPoolExecutor
@@ -353,16 +353,28 @@ def menus():
 
 def settings():
     def there(): return [w for w in clients() if w["class"] == "org.quickshell" and w["title"] == "Settings"]
-    for page in ("wifi", "bluetooth", "sound", "display", "battery", "touchpad", "keys"):
+    for page in ("wifi", "vpn", "bluetooth", "sound", "display", "battery", "touchpad", "keys", "printers", "defaults", "date", "account", "access", "about"):
         shell.page(page)
         if page == "wifi":
             check("settings opens", until(there))
         if page == "battery":
             until(lambda: shell.battery()["points"], 3)
             check("the day's battery", shell.battery()["points"] > 1, shell.battery())
-        picture(f"settings-{page}", 0.08, middle(900, 760))
+        picture(f"settings-{page}", 0.35 if page in ("defaults", "date", "account", "about", "vpn", "printers", "display") else 0.08, middle(900, 760))
     shell.closeSettings()
     check("settings closes", until(lambda: not there()))
+
+
+def power():
+    """idle for a second instead of 15 minutes, and without really sleeping"""
+    shell.nap(True)
+    check("sleeps when nobody is there", until(shell.napped, 4))
+    shell.nap(False)
+    check("usb sticks are looked for", shell.drives()["known"] and say("pgrep", "-f", "udisksctl monitor"), shell.drives())
+    there = subprocess.run(["systemctl", "cat", "v2raya.service"], capture_output=True).returncode == 0
+    shell.menu("quick")
+    check("the vpn switch knows v2raya", not there or until(lambda: any(v["name"] == "v2raya" for v in shell.vpns())), shell.vpns())
+    shell.rest()
 
 
 def changes():
@@ -654,7 +666,7 @@ def main():
         part(open_windows)
         for work in (move_windows, alt_tab, overview) if len(ours) == 2 else ():
             part(work)
-        for work in (search, menus, settings, clipboard, changes):
+        for work in (search, menus, settings, clipboard, changes, power):
             part(work)
         shell.pace(1)
         lua("hl.config({ animations = { enabled = true } })")

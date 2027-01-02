@@ -83,6 +83,7 @@ PanelWindow {
         anchors.fill: parent
         enabled: root.open
         opacity: root.started ? 1 : 0
+        wallpaper: Prefs.wallpaper
         current: root.sample ? 1 : Hyprland.focusedWorkspace?.id ?? 1
         windows: !root.visible ? [] : root.sample ? [
             { n: 1, x: 0, y: 0, width: grid.width / 2, height: grid.height, image: Apps.image(Apps.pinned[0] ?? "application-x-executable") },

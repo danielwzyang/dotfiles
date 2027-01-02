@@ -48,15 +48,15 @@ ShellRoot {
     function launch(id) {
         if (id === "do:screenshot" || id === "do:record") return shot.start(false);
         panel = "";
-        if (id.startsWith("page:")) { page = id.slice(5); openSettings(); }
+        if (id.startsWith("page:")) openSettings(id);
         else if (id.startsWith("file:")) Files.open(id.slice(5));
-        else if (id.startsWith("more:")) Sys.more(id.slice(5));
         else if (id.startsWith("copy:")) Quickshell.execDetached(["wl-copy", id.slice(5)]);
         else if (id === "do:clipboard" || id === "do:emoji") toggle(id.slice(3));
         else if (id.startsWith("do:")) Sys.power(id.slice(3));
         else Apps.launch(id);
     }
 
+    property string settingsSpot
     property string page: "wifi" // the settings page, kept while settings is closed
     IpcHandler {
         target: "settings"
@@ -65,23 +65,39 @@ ShellRoot {
     }
 
     function closeSettings() { settings.active = false; }
-    function openSettings() {
+    function openSettings(id) { // "page:touchpad:Touchpad/Tap to click", or nothing for the last page
         panel = "";
+        const [, to, ...spot] = (id ?? "").split(":");
+        if (to) page = to;
+        settingsSpot = "";
+        settingsSpot = spot.join(":");
         const open = ToplevelManager.toplevels.values.find(w => w.title === "Settings" && w.appId === "org.quickshell");
         if (open) Apps.show(open); else settings.active = true;
     }
     LazyLoader {
         id: settings
-        SettingsWindow { page: root.page; onPicked: page => root.page = page; onClosed: settings.active = false }
+        SettingsWindow {
+            id: window
+            page: root.page
+            spot: root.settingsSpot
+            Connections { target: root; function onSettingsSpotChanged() { if (root.settingsSpot) window.spot = root.settingsSpot; } }
+            onPicked: page => root.page = page
+            onClosed: settings.active = false
+        }
     }
 
     Component.onCompleted: Power.start()
+    Binding { target: Theme; property: "clock24"; value: Prefs.clock24 }
+    Binding { target: Theme; property: "dates"; value: Prefs.dates }
+    Binding { target: Theme; property: "still"; value: Desk.values.still === "1" }
+    Wallpaper {}
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
     Variants {
         id: bars
         model: Quickshell.screens
         PanelWindow {
+            id: taskbar
             required property var modelData
             screen: modelData
             anchors { left: true; right: true; bottom: true }
@@ -91,6 +107,7 @@ ShellRoot {
             WlrLayershell.layer: Apps.overVideo ? WlrLayer.Overlay : WlrLayer.Top
 
             property alias bar: bar
+            IdleInhibitor { window: taskbar; enabled: Sys.awake }
             Bar {
                 id: bar
                 anchors.fill: parent
@@ -103,6 +120,7 @@ ShellRoot {
                 batteryLevel: Sys.batteryLevel
                 now: clock.date
                 charge: Sys.hasBattery ? Math.round(Sys.charge * 100) + "%" : ""
+                usb: Drives.drives.length > 0
                 tray: SystemTray.items.values.length > 0
                 onSoundTurned: by => Sys.soundKey(by)
                 onToggle: panel => root.toggle(panel)
@@ -165,7 +183,7 @@ ShellRoot {
                 id: menu
                 focus: true
                 active: !!root.panel && root.panel !== "search"
-                sourceComponent: ({ wifi, quick, calendar, tray, app: appMenu })[root.panel] ?? null
+                sourceComponent: ({ wifi, quick, calendar, tray, usb, app: appMenu })[root.panel] ?? null
                 anchors.bottom: parent.bottom
                 // comes up a little, hyprland fades it in and out
                 transform: Translate { id: lift }
@@ -201,7 +219,21 @@ ShellRoot {
     }
     Component { id: wifi; WifiCard {} }
     Component { id: tray; TrayCard { onClose: root.panel = "" } }
+    Component {
+        id: usb
+        DriveCard {
+            drives: Drives.drives
+            ejecting: Drives.ejecting
+            wrong: Drives.wrong
+            why: Drives.why
+            onDrivesChanged: if (!drives.length) root.panel = ""
+            onOpen: dev => { Drives.open(dev); root.panel = ""; }
+            onEject: dev => Drives.eject(dev)
+        }
+    }
     Component { id: calendar; CalendarCard { now: clock.date } }
+    Component { id: vpnList; VpnList {} }
+    Binding { target: Vpn; property: "watching"; value: root.panel === "quick" }
     Component {
         id: quick
         QuickCard {
@@ -212,6 +244,12 @@ ShellRoot {
             bluetooth: Sys.bluetooth
             devices: Component { BlueList {} }
             nightLight: Sys.nightLight
+            awake: Sys.awake
+            hasVpn: Vpn.all.length > 0
+            vpn: Vpn.on
+            vpnBusy: !!Vpn.busy
+            vpnFailed: !!Vpn.failed
+            vpns: Vpn.all.length > 1 ? vpnList : null
             battery: Sys.batteryText
             song: Media.song
             onMedia: what => Media.press(what)
@@ -219,10 +257,15 @@ ShellRoot {
             batteryLevel: Sys.batteryLevel
             onSetVolume: to => Sys.setVolume(to)
             onToggleMute: Sys.toggleMute()
-            outputs: Sys.outputs.map(n => ({ name: n.description || n.name, on: n === Pipewire.defaultAudioSink }))
+            outputs: Sys.outputs.map(n => ({ name: Sys.soundName(n), on: n === Pipewire.defaultAudioSink }))
             onPickOutput: index => Pipewire.preferredDefaultAudioSink = Sys.outputs[index]
             onSetBrightness: to => Sys.setBrightness(to)
-            onToggle: what => what === "bluetooth" ? Sys.toggleBluetooth() : Sys.toggleNightLight()
+            onToggle: what => {
+                if (what === "bluetooth") Sys.toggleBluetooth();
+                if (what === "nightlight") Sys.toggleNightLight();
+                if (what === "vpn") Vpn.toggle();
+                if (what === "awake") Sys.awake = !Sys.awake;
+            }
             onPower: what => { if (what === "battery") root.page = what; if (what === "settings" || what === "battery") return root.openSettings(); root.panel = ""; Sys.power(what); }
         }
     }
@@ -247,7 +290,9 @@ ShellRoot {
     Screenshot { id: shot; locked: lock.locked; onFrozen: { root.panel = ""; switcher.windows = []; } }
     MeterWindow { id: meter }
     BatteryWindow { id: low }
+    DriveWindow { blocked: !!root.panel || lock.locked }
+    Nap { id: nap }
     Lock { id: lock; onLockedChanged: if (locked) root.panel = "" }
     Switcher { id: switcher; onStarted: root.panel = "" }
-    Test { shell: root; card: () => root.panel === "search" ? search : menu.item; shot: shot; overview: grid; switcher: switcher; clipboard: clips; meter: meter; battery: low; previews: previews; emoji: emoji; snap: snap; beside: beside }
+    Test { shell: root; card: () => root.panel === "search" ? search : menu.item; shot: shot; overview: grid; switcher: switcher; clipboard: clips; meter: meter; battery: low; previews: previews; emoji: emoji; snap: snap; beside: beside; nap: nap }
 }

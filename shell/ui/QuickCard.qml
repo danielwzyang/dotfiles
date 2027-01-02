@@ -10,6 +10,13 @@ Card {
     property real brightness: 0
     property bool bluetooth: false
     property bool nightLight: false
+    property bool awake: false
+    property bool hasVpn: false
+    property bool vpn: false
+    property bool vpnBusy: false
+    property bool vpnFailed: false
+    property Component vpns // under its arrow, when there is more than one
+    property bool tunnels: false
     property string battery: ""
     property string batteryIcon: "battery-5"
     property int batteryLevel: 0
@@ -36,7 +43,7 @@ Card {
     Row {
         width: parent.width
         spacing: 6
-        Tile { width: (parent.width - 6) / 2; icon: "bluetooth"; title: "Bluetooth"; on: root.bluetooth; onPressed: root.toggle("bluetooth"); more: root.bluetooth && !!root.devices; unfolded: root.listing; onUnfold: root.listing = !root.listing }
+        Tile { width: (parent.width - 6) / 2; icon: "bluetooth"; title: "Bluetooth"; on: root.bluetooth; onPressed: root.toggle("bluetooth"); more: root.bluetooth && !!root.devices; unfolded: root.listing; onUnfold: { root.tunnels = false; root.listing = !root.listing; } }
         Tile { width: (parent.width - 6) / 2; icon: "eye"; title: "Eye comfort"; on: root.nightLight; onPressed: root.toggle("nightlight") }
     }
     Fold {
@@ -50,6 +57,18 @@ Card {
             boundsBehavior: Flickable.StopAtBounds
             Loader { id: inside; width: parent.width; active: list.visible; sourceComponent: root.devices }
         }
+    }
+    Item { width: 1; height: 6 }
+    Row {
+        width: parent.width
+        spacing: 6
+        Tile { visible: root.hasVpn; width: (parent.width - 6) / 2; icon: "shield"; title: root.vpnBusy ? root.vpn ? "Stopping" : "Connecting" : root.vpnFailed && !root.vpn ? "VPN failed" : "VPN"; on: root.vpn; onPressed: root.toggle("vpn"); more: !!root.vpns; unfolded: root.tunnels; onUnfold: { root.listing = false; root.tunnels = !root.tunnels; } }
+        Tile { width: root.hasVpn ? (parent.width - 6) / 2 : parent.width; icon: "coffee"; title: "Stay awake"; on: root.awake; onPressed: root.toggle("awake") }
+    }
+    Fold {
+        shown: root.tunnels && !!root.vpns
+        Item { width: 1; height: 6 }
+        Loader { width: parent.width; sourceComponent: root.vpns }
     }
     Item { width: 1; height: 6 }
     Item {

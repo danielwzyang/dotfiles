@@ -6,9 +6,10 @@ dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 sudo dnf copr enable -y sdegler/hyprland # fedora dropped hyprland from its own repos
 sudo dnf install -y hyprland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk noctalia vercel-geist-fonts \
-    quickshell qt6-qtsvg brightnessctl grim wl-clipboard cliphist ImageMagick
+    quickshell qt6-qtsvg udisks2 brightnessctl grim wl-clipboard cliphist ImageMagick
 sudo dnf install -y wf-recorder wtype tesseract tesseract-langpack-chi_sim google-noto-color-emoji-fonts || echo "something for recording, emoji or reading text is missing"
 sudo dnf install -y --allowerasing openh264 || echo "no openh264, recordings use another format" # fedora comes with an empty stand-in
+sudo dnf install -y cups cups-client cups-ipptool NetworkManager-openvpn || echo "something for printers or vpns is missing"
 sudo dnf install -y hyprland-devel gcc-c++ || echo "no hyprland-devel, so the window buttons stay as they are"
 
 # symlink, moving any real file or folder out of the way first
@@ -24,6 +25,7 @@ link "$dir/hypr" ~/.config/hypr
 link "$dir/shell" ~/.config/quickshell/rice
 link "$dir/noctalia/config.toml" ~/.config/noctalia/config.toml
 link "$dir/noctalia/palettes" ~/.config/noctalia/palettes
+if command -v ghostty >/dev/null; then mkdir -p ~/.config/ghostty; link "$dir/ghostty/config" ~/.config/ghostty/config; fi
 sudo ln -sfn "$dir/rice.sh" /usr/local/bin/rice # zsh doesn't look in ~/.local/bin
 
 # without it portals don't start: no screen sharing, and apps pick files the old way
@@ -37,6 +39,22 @@ if [ ! -e /usr/share/xdg-desktop-portal/hyprland-portals.conf ]; then
     printf '[preferred]\ndefault=hyprland;gtk\n' > ~/.config/xdg-desktop-portal/hyprland-portals.conf
 fi
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then systemctl --user start hyprland-session.target; fi
+
+# the vpn switch in the menu turns v2raya on and off without asking for the password. only that one service, and only
+# whoever sits at the laptop
+if systemctl cat v2raya.service >/dev/null 2>&1; then
+    sudo tee /etc/polkit-1/rules.d/50-rice-v2raya.rules >/dev/null <<'EOF'
+polkit.addRule(function(action, subject) {
+    if (action.id === "org.freedesktop.systemd1.manage-units" && action.lookup("unit") === "v2raya.service"
+        && ["start", "stop"].indexOf(action.lookup("verb")) >= 0
+        && subject.local && subject.active && subject.isInGroup("wheel")) return polkit.Result.YES;
+});
+EOF
+    # older ones think the vpn crashed when it's stopped, and then don't connect by themselves the next time
+    sudo mkdir -p /etc/systemd/system/v2raya.service.d
+    printf '[Service]\nKillMode=mixed\n' | sudo tee /etc/systemd/system/v2raya.service.d/rice.conf >/dev/null
+    sudo systemctl daemon-reload
+fi
 
 # left from the old bar
 rm -f ~/.config/noctalia/pinned.toml
@@ -57,7 +75,6 @@ if [ "$(cat "$icons/Windows/made-by" 2>/dev/null)" != "$want" ]; then
 fi
 gsettings set org.gnome.desktop.interface icon-theme Windows
 gsettings set org.gnome.desktop.interface cursor-theme Windows
-gsettings set org.gnome.desktop.interface cursor-size 24
 # the packs from before
 rm -rf "$icons"/{Patel,Colloid,Colloid-Dark,Colloid-Light,Colloid-dark,Colloid-light,Bibata-Modern-Ice} "$icons"/{Colloid,Bibata}.version
 
@@ -93,12 +110,8 @@ for prefs in ~/.mozilla/firefox/*/prefs.js ~/.config/mozilla/firefox/*/prefs.js;
     user="$(dirname "$prefs")/user.js"
     touch "$user"
     sed -i --follow-symlinks '/"ui\.key\.menuAccessKeyFocuses"\|"ui\.accentcolor\|"ui\.-moz-nativehyperlinktext"/d' "$user"
-    # and our softer blue instead of gnome's, for links in the address bar, checkboxes and so on
     cat >> "$user" <<'EOF'
 user_pref("ui.key.menuAccessKeyFocuses", false);
-user_pref("ui.accentcolor", "#82b1f0");
-user_pref("ui.accentcolortext", "#141311");
-user_pref("ui.-moz-nativehyperlinktext", "#82b1f0");
 EOF
 done
 

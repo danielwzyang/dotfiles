@@ -14,6 +14,7 @@ Rectangle {
     property int batteryLevel: 0 // see Theme.charge
     property date now: new Date()
     property string charge: "" // 82%
+    property bool usb: false // something that can be taken out
     property bool tray: false // apps that only have an icon
     property bool ready: false // nothing moves while it starts
     Timer { interval: 1000; running: true; onTriggered: root.ready = true }
@@ -204,6 +205,13 @@ Rectangle {
             Ic { anchors.centerIn: parent; name: "chevron-up"; rotation: root.open === "tray" ? 180 : 0; Behavior on rotation { NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } } }
         }
         Press {
+            visible: root.usb
+            width: 36; height: 36
+            open: root.open === "usb"
+            onPressed: root.toggle("usb")
+            Ic { anchors.centerIn: parent; name: "usb"; size: 20 }
+        }
+        Press {
             width: wifiRow.implicitWidth + 20; height: 36
             open: root.open === "wifi"
             onPressed: root.toggle("wifi")
@@ -236,8 +244,8 @@ Rectangle {
             Column {
                 id: clock
                 anchors.centerIn: parent
-                Label { anchors.right: parent.right; text: Qt.formatTime(root.now, "h:mm AP"); font { pixelSize: Theme.small; features: ({ "tnum": 1 }) } }
-                Label { anchors.right: parent.right; text: Qt.formatDate(root.now, "MM/dd/yyyy"); color: Theme.subtle; font { pixelSize: Theme.small; features: ({ "tnum": 1 }) } }
+                Label { anchors.right: parent.right; text: Theme.time(root.now); font { pixelSize: Theme.small; features: ({ "tnum": 1 }) } }
+                Label { anchors.right: parent.right; text: Qt.formatDate(root.now, Theme.dates); color: Theme.subtle; font { pixelSize: Theme.small; features: ({ "tnum": 1 }) } }
             }
         }
     }

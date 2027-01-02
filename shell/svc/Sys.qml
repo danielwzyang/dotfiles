@@ -15,7 +15,7 @@ Singleton {
     readonly property var mic: Pipewire.defaultAudioSource?.audio ?? null
     readonly property real volume: Math.min(1, speaker?.volume ?? 0)
     readonly property bool muted: speaker?.muted ?? false
-    readonly property var outputs: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
+    readonly property var outputs: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio && (!/hdmi|displayport/i.test(n.description + n.name) || n === Pipewire.defaultAudioSink || Quickshell.screens.length > 1))
     // headphones that connect get the sound
     property var earlier: null
     onOutputsChanged: {
@@ -25,6 +25,14 @@ Singleton {
     }
     readonly property var inputs: Pipewire.nodes.values.filter(n => !n.isSink && !n.isStream && n.audio)
     readonly property var playing: Pipewire.nodes.values.filter(n => n.isStream && (n.type & PwNodeType.AudioOutStream) === PwNodeType.AudioOutStream) // apps with sound
+    // the laptop's own are called things like "Raptor Lake-P/U/H cAVS Speaker"
+    function soundName(n) {
+        const said = n.description || n.name;
+        const port = /(?:hdmi|displayport)[^\d]*(\d*)/i.exec(said);
+        if (port) return "Screen" + (port[1] && outputs.filter(o => /hdmi|displayport/i.test(o.description)).length > 1 ? " " + port[1] : "");
+        if (!/cAVS|sof-|Built-in Audio/i.test(said)) return said;
+        return n.isSink ? /headphone/i.test(said) ? "Headphones" : "Laptop speakers" : /stereo|headset/i.test(said) ? "Headset microphone" : "Laptop microphone";
+    }
     readonly property string soundIcon: muted ? "volume-x" : volume === 0 ? "volume-0" : volume < .5 ? "volume-1" : "volume-2"
 
     function setVolume(to) { if (speaker) { speaker.muted = false; speaker.volume = to; } }
@@ -119,8 +127,8 @@ Singleton {
         JsonAdapter { id: kept; property bool nightLight: true }
     }
 
-    // what our settings don't have. gnome's only open when they think they're in gnome
-    function more(page) { Quickshell.execDetached(["env", "XDG_CURRENT_DESKTOP=GNOME", "gnome-control-center", ...(page ? [page] : [])]); }
+    property bool awake: false // no lock, no sleep and the screen stays on, until it's turned off or the shell restarts. the bar in ../shell.qml asks for it
+
     function noctalia(args) { Quickshell.execDetached(["noctalia", "msg", ...args]); }
     signal lockAsked() // see ../Lock.qml
     Timer { id: sleepSoon; interval: 500; onTriggered: Quickshell.execDetached(["systemctl", "suspend"]) }
