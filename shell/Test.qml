@@ -17,7 +17,17 @@ Scope {
     property var meter
     property var battery
 
-    IpcHandler { target: "test"; function listen(): void { server.active = true; } }
+    IpcHandler {
+        target: "test"
+        function listen(): void { server.active = true; }
+        function ask(asked: string): string { return root.answer(asked); } // the slow way, if there is no socket
+    }
+    function answer(asked) {
+        try {
+            const [name, ...rest] = JSON.parse(asked);
+            return JSON.stringify({ got: can[name](...rest) ?? null });
+        } catch (error) { return JSON.stringify({ wrong: String(error) }); }
+    }
     SocketServer {
         id: server
         path: Quickshell.env("XDG_RUNTIME_DIR") + "/rice-test"
@@ -26,12 +36,7 @@ Scope {
             onConnectedChanged: if (!connected) Qt.callLater(root.stop)
             parser: SplitParser {
                 onRead: asked => {
-                    let said;
-                    try {
-                        const [name, ...rest] = JSON.parse(asked);
-                        said = { got: root.can[name](...rest) ?? null };
-                    } catch (error) { said = { wrong: String(error) }; }
-                    line.write(JSON.stringify(said) + "\n");
+                    line.write(root.answer(asked) + "\n");
                     line.flush();
                 }
             }

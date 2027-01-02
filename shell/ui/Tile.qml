@@ -30,6 +30,7 @@ Press {
     }
     Press {
         visible: root.more
+        color: !root.on ? open || hovered ? Theme.press : "transparent" : Qt.alpha(Theme.accent, open || down ? 0.22 : hovered ? 0.12 : 0) // blue like the rest of it
         anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
         width: 32; height: 36
         open: root.unfolded
@@ -38,6 +39,7 @@ Press {
         Ic {
             anchors.centerIn: parent
             name: "chevron-down"
+            color: root.on ? Theme.accent : Theme.muted
             rotation: root.unfolded ? 180 : 0
             Behavior on rotation { NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
         }

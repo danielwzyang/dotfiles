@@ -54,16 +54,26 @@ class Shell:
     def __init__(self):
         if subprocess.run(["qs", "-c", "rice", "ipc", "call", "test", "listen"], capture_output=True, timeout=5).returncode:
             sys.exit("the shell doesn't answer, run `rice` first")
-        self.line = socket.socket(socket.AF_UNIX)
-        self.line.settimeout(5)
-        self.line.connect(f"{runtime}/rice-test")
-        self.file = self.line.makefile("rw")
+        self.file = None
+        for _ in range(50):
+            try:
+                self.line = socket.socket(socket.AF_UNIX)
+                self.line.settimeout(5)
+                self.line.connect(f"{runtime}/rice-test")
+                self.file = self.line.makefile("rw")
+                break
+            except OSError:
+                time.sleep(0.01)
 
     def __getattr__(self, name):
         def call(*words):
-            self.file.write(json.dumps([name, *words]) + "\n")
-            self.file.flush()
-            said = json.loads(self.file.readline())
+            asked = json.dumps([name, *words])
+            if self.file:
+                self.file.write(asked + "\n")
+                self.file.flush()
+                said = json.loads(self.file.readline())
+            else:
+                said = json.loads(say("qs", "-c", "rice", "ipc", "call", "test", "ask", " " + asked)) # the space, or it reads the brackets as a list
             if "wrong" in said:
                 raise RuntimeError(f"{name}: {said['wrong']}")
             return said["got"]
@@ -569,6 +579,8 @@ if "HYPRLAND_INSTANCE_SIGNATURE" not in os.environ:
     sys.exit("this only works in hyprland")
 signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
 shell = Shell()
+if not shell.file:
+    check("the test's own socket", False, "slower without it")
 print("trying everything, hands off for a few seconds")
 side, packing = ThreadPoolExecutor(16), []
 top = tempfile.mkdtemp(prefix="rice-")
