@@ -26,6 +26,7 @@ empty; shot bar
 ipc overview sample; shot overview; ipc overview close
 ipc clipboard sample; shot clipboard; ipc clipboard close
 ipc meter sample; shot meter; sleep 1.1
+ipc battery sample; shot battery; ipc battery close
 for panel in search wifi quick calendar; do
     ipc panel toggle "$panel"; shot "$panel" 0.8
     ipc panel toggle "$panel"; sleep 0.2

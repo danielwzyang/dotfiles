@@ -198,6 +198,7 @@ ShellRoot {
     }
     Screenshot { id: shot; locked: lock.locked; onFrozen: { root.panel = ""; switcher.windows = []; } }
     MeterWindow {}
+    BatteryWindow {}
     Lock { id: lock; onLockedChanged: if (locked) root.panel = "" }
     Switcher { id: switcher; onStarted: root.panel = "" }
 }
