@@ -159,19 +159,19 @@ def film(name, start, part=None, seconds=0.8):
     end, taken = time.time() + seconds, []
     while time.time() < end: # one at a time, more would make it stutter
         taken.append(run(*command, "-s", f"{min(1, 400 / w):.4f}", "-"))
-    films[name] = taken
+    films[name] = taken[:16]
 
 
 def sheet(name, taken):
     frames = [pixels(one) for one in taken if one]
     w, h, _ = frames[0]
-    columns, blank, rows = 4, b"\x60" * 3, b""
+    columns, blank, rows = 4, b"\x60" * 3, []
     for first in range(0, len(frames), columns):
         row = frames[first:first + columns]
         for y in range(h):
-            rows += b"".join((row[i][2][y * w * 3:(y + 1) * w * 3] if i < len(row) else blank * w) + blank * 4 for i in range(columns))
-        rows += blank * (columns * (w + 4) * 4)
-    save(f"film-{name}", columns * (w + 4), (h + 4) * -(-len(frames) // columns), rows)
+            rows.append(b"".join((row[i][2][y * w * 3:(y + 1) * w * 3] if i < len(row) else blank * w) + blank * 4 for i in range(columns)))
+        rows.append(blank * (columns * (w + 4) * 4))
+    save(f"film-{name}", columns * (w + 4), (h + 4) * -(-len(frames) // columns), b"".join(rows))
 
 
 # --- windows
