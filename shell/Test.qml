@@ -1,0 +1,87 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "ui"
+import "svc"
+
+// what ../test.py asks the shell to do and to tell, one line of json each way. a socket, because starting `qs ipc`
+// for every question takes longer than the answer. it is only there during a test
+Scope {
+    id: root
+    property var shell
+    property var card // the open menu, a function
+    property var shot
+    property var overview
+    property var switcher
+    property var clipboard
+    property var meter
+    property var battery
+
+    IpcHandler { target: "test"; function listen(): void { server.active = true; } }
+    SocketServer {
+        id: server
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/rice-test"
+        handler: Socket {
+            id: line
+            onConnectedChanged: if (!connected) Qt.callLater(root.stop)
+            parser: SplitParser {
+                onRead: asked => {
+                    let said;
+                    try {
+                        const [name, ...rest] = JSON.parse(asked);
+                        said = { got: root.can[name](...rest) ?? null };
+                    } catch (error) { said = { wrong: String(error) }; }
+                    line.write(JSON.stringify(said) + "\n");
+                    line.flush();
+                }
+            }
+        }
+    }
+
+    function stop() { // also when the test was killed
+        Theme.still = false;
+        frames.stop();
+        server.active = false;
+    }
+
+    // how evenly the frames come while something moves
+    FrameAnimation { id: frames; property var times: []; onTriggered: if (currentFrame) times.push(Math.round(frameTime * 1000)) }
+
+    readonly property var can: ({
+        still: on => { Theme.still = on; },
+        time: () => { frames.times = []; frames.restart(); },
+        timed: () => { frames.stop(); return frames.times; },
+        panel: () => shell.panel,
+        menu: name => { shell.panel = name; },
+        appMenu: id => { shell.menuApp = id; shell.menuAt = 800; shell.panel = "app"; },
+        devices: () => { card().listing = true; },
+        power: () => { card().leaving = true; },
+        month: by => { card().go(by); },
+        type: text => { card().text = text; },
+        found: () => card().results.map(r => r.name),
+        page: name => { shell.page = name; shell.openSettings(); },
+        closeSettings: () => shell.closeSettings(),
+        sample: name => {
+            if (name === "overview") { overview.sample = true; shell.panel = "overview"; }
+            if (name === "clipboard") shell.panel = "sample";
+            if (name === "battery") battery.sample = true;
+            if (name === "meter") meter.showLevel("volume-2", .65);
+        },
+        rest: () => { shell.panel = ""; battery.sample = false; switcher.windows = []; shot.finish("cancel"); },
+        switching: () => switcher.windows.length,
+        overview: () => overview.told(),
+        go: n => overview.leave(n),
+        snip: (what, x, y, width, height) => shot.take(what, Qt.rect(x, y, width, height)),
+        clips: () => clipboard.count,
+        volume: (to, muted) => { Sys.speaker.volume = to; Sys.speaker.muted = muted; },
+        brightness: to => Sys.setBrightness(to),
+        eyes: () => Sys.toggleNightLight(),
+        settings: all => { for (const key in all) Desk.set(key, all[key]); },
+        missing: names => names.filter(n => !Quickshell.iconPath(n, true)),
+        state: () => ({
+            sound: !!Sys.speaker, volume: Sys.speaker?.volume ?? 0, muted: Sys.muted, mic: !!Sys.mic, micMuted: Sys.mic?.muted ?? false,
+            brightness: Sys.brightness, eyes: Sys.nightLight, battery: Sys.hasBattery, charge: Sys.charge, bluetooth: !!Sys.adapter,
+            networks: Net.networks.length, wifi: !!Net.current, signIn: Net.signIn, settings: Desk.values, bar: Apps.bar.length
+        })
+    })
+}

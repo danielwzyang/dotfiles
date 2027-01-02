@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import "ui"
@@ -27,7 +26,6 @@ PanelWindow {
         hide.restart();
     }
     Connections { target: Sys; function onLevel(icon, value) { root.showLevel(icon, value); } }
-    IpcHandler { target: "meter"; function sample(): void { root.showLevel("volume-2", .65); } }
     GlobalShortcut { name: "volume-up"; description: "Volume up"; onPressed: Sys.soundKey(1) }
     GlobalShortcut { name: "volume-down"; description: "Volume down"; onPressed: Sys.soundKey(-1) }
     GlobalShortcut { name: "volume-mute"; description: "Mute"; onPressed: Sys.soundKey(0) }

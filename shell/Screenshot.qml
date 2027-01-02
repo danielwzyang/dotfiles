@@ -21,6 +21,14 @@ Scope {
         shot.stdinEnabled = !full;
         shot.running = true;
     }
+    // the same as choosing an area by hand, for ../test.py
+    function take(what, area) {
+        if (!snip.item) return false;
+        snip.item.chosen = area;
+        if (!snip.item.ready) return false;
+        snip.item.crop(what);
+        return true;
+    }
     function finish(crop) {
         picking = false;
         if (shot.running && shot.stdinEnabled) {
@@ -57,6 +65,7 @@ Scope {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
         Loader {
+            id: snip
             anchors.fill: parent
             active: root.picking
             focus: true

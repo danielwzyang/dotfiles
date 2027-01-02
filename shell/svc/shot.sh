@@ -27,11 +27,12 @@ exec 3<&0
 (
     file="$(mktemp "$XDG_RUNTIME_DIR/rice-XXXXXXXX.png")"
     trap 'rm -f "$file"' EXIT
-    grim "$file"
     if [ "$1" = screen ]; then
+        grim "$file"
         save "$file" screen
         exit
     fi
+    grim -l 1 "$file" # quick, it is only kept until you picked
     printf '%s\n' "$file"
     hyprctl -j clients | tr -d '\n'
     printf '\n'

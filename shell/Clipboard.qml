@@ -10,6 +10,7 @@ PanelWindow {
 
     signal cancel()
     property bool sample: false
+    readonly property int count: history.entries.length // for ../test.py
     anchors { left: true; right: true; top: true; bottom: true }
     color: "transparent"
     WlrLayershell.namespace: "rice-clipboard"

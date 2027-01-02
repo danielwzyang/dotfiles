@@ -16,6 +16,13 @@ Singleton {
     readonly property real volume: Math.min(1, speaker?.volume ?? 0)
     readonly property bool muted: speaker?.muted ?? false
     readonly property var outputs: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
+    // headphones that connect get the sound
+    property var earlier: null
+    onOutputsChanged: {
+        const names = outputs.map(n => n.name), fresh = earlier && outputs.find(n => n.name.startsWith("bluez_output") && !earlier.includes(n.name));
+        earlier = names;
+        if (fresh) Pipewire.preferredDefaultAudioSink = fresh;
+    }
     readonly property var inputs: Pipewire.nodes.values.filter(n => !n.isSink && !n.isStream && n.audio)
     readonly property var playing: Pipewire.nodes.values.filter(n => n.isStream && (n.type & PwNodeType.AudioOutStream) === PwNodeType.AudioOutStream) // apps with sound
     readonly property string soundIcon: muted ? "volume-x" : volume === 0 ? "volume-0" : volume < .5 ? "volume-1" : "volume-2"
@@ -74,6 +81,16 @@ Singleton {
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property bool bluetooth: adapter?.enabled ?? false
     function toggleBluetooth() { if (adapter) adapter.enabled = !adapter.enabled; }
+    property string joining: "" // the address of the device that is being connected, and of the last one that didn't work
+    property string refused: ""
+    function join(device) {
+        if (blue.running) return;
+        refused = "";
+        joining = device.address;
+        blue.command = ["bash", Quickshell.shellPath("svc/blue.sh"), device.dbusPath];
+        blue.running = true;
+    }
+    Process { id: blue; onExited: code => { if (code) root.refused = root.joining; root.joining = ""; } }
 
     property real brightness: 0
     function readBrightness() { getLight.running = true; }

@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Services.UPower
 import Quickshell.Wayland
 import "ui"
@@ -28,10 +27,5 @@ PanelWindow {
         id: card
         level: root.sample ? 15 : warning.shown
         onDismiss: { if (root.sample) root.sample = false; else warning.shown = 0; }
-    }
-    IpcHandler {
-        target: "battery"
-        function sample(): void { root.sample = true; }
-        function close(): void { root.sample = false; }
     }
 }

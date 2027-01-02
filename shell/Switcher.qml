@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Io
 import Quickshell.Wayland
 import "ui"
 import "svc"
@@ -40,14 +39,6 @@ Scope {
     GlobalShortcut { name: "switch-previous"; description: "Previous window"; onPressed: root.step(-1) }
     GlobalShortcut { name: "switch-done"; description: "Go to the picked window"; onPressed: root.done() }
     GlobalShortcut { name: "switch-stop"; description: "Stay where you are"; onPressed: root.windows = [] }
-    IpcHandler { // for ../test.sh
-        target: "switch"
-        function next(): void { root.step(1); }
-        function previous(): void { root.step(-1); }
-        function done(): void { root.done(); }
-        function stop(): void { root.windows = []; }
-        function open(): string { return root.windows.map(w => w.title).join("\n"); }
-    }
 
     // a quick alt+tab switches without showing anything. by then the window is already there, only see-through
     property bool shown: false

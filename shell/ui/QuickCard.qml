@@ -17,11 +17,17 @@ Card {
     signal media(string what)
 
     property bool leaving: false // the power rows are open
+    property Component devices // bluetooth's, under its arrow
+    property bool listing: false
+    onBluetoothChanged: if (!bluetooth) listing = false
 
     implicitWidth: 340
 
     signal setVolume(real to)
     signal toggleMute()
+    property var outputs: [] // {name, on}, where the sound can go
+    property bool choosing: false
+    signal pickOutput(int index)
     signal setBrightness(real to)
     signal toggle(string what)
     signal power(string what)
@@ -29,11 +35,54 @@ Card {
     Row {
         width: parent.width
         spacing: 6
-        Tile { width: (parent.width - 6) / 2; icon: "bluetooth"; title: "Bluetooth"; on: root.bluetooth; onPressed: root.toggle("bluetooth") }
+        Tile { width: (parent.width - 6) / 2; icon: "bluetooth"; title: "Bluetooth"; on: root.bluetooth; onPressed: root.toggle("bluetooth"); more: root.bluetooth && !!root.devices; unfolded: root.listing; onUnfold: root.listing = !root.listing }
         Tile { width: (parent.width - 6) / 2; icon: "eye"; title: "Eye comfort"; on: root.nightLight; onPressed: root.toggle("nightlight") }
     }
+    Fold {
+        id: list
+        shown: root.listing
+        Item { width: 1; height: 6 }
+        Flickable {
+            width: parent.width; height: Math.min(contentHeight, 250)
+            contentHeight: inside.height
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            Loader { id: inside; width: parent.width; active: list.visible; sourceComponent: root.devices }
+        }
+    }
     Item { width: 1; height: 6 }
-    Slide { icon: root.soundIcon; value: root.muted ? 0 : root.volume; onMoved: to => root.setVolume(to); onIconPressed: root.toggleMute() }
+    Item {
+        width: parent.width; height: loud.height
+        Slide { id: loud; width: parent.width - (where.visible ? 32 : 0); icon: root.soundIcon; value: root.muted ? 0 : root.volume; onMoved: to => root.setVolume(to); onIconPressed: root.toggleMute() }
+        Press {
+            id: where
+            visible: root.outputs.length > 1
+            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+            width: 32; height: 32
+            open: root.choosing
+            onPressed: root.choosing = !root.choosing
+            Ic {
+                anchors.centerIn: parent
+                name: "chevron-down"
+                rotation: root.choosing ? 180 : 0
+                Behavior on rotation { NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
+            }
+        }
+    }
+    Fold {
+        shown: root.choosing && root.outputs.length > 1
+        Repeater {
+            model: root.outputs
+            Row36 {
+                required property var modelData
+                required property int index
+                on: modelData.on
+                icon: on ? "check" : ""
+                title: modelData.name
+                onPressed: root.pickOutput(index)
+            }
+        }
+    }
     Slide { icon: "sun"; value: root.brightness; onMoved: to => root.setBrightness(to) }
     Fold {
         shown: !!root.song

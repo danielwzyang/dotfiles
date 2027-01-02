@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Services.Pipewire
 import Quickshell.Services.SystemTray
 import Quickshell.Wayland
 import "ui"
@@ -59,9 +60,10 @@ ShellRoot {
     IpcHandler {
         target: "settings"
         function page(name: string): void { root.page = name; root.openSettings(); }
-        function close(): void { settings.active = false; }
+        function close(): void { root.closeSettings(); }
     }
 
+    function closeSettings() { settings.active = false; }
     function openSettings() {
         panel = "";
         const open = ToplevelManager.toplevels.values.find(w => w.title === "Settings" && w.appId === "org.quickshell");
@@ -126,6 +128,7 @@ ShellRoot {
             Keys.onEscapePressed: root.panel = ""
 
             Loader {
+                id: menu
                 focus: true
                 active: !!root.panel
                 sourceComponent: ({ search, wifi, quick, calendar, tray, app: appMenu })[root.panel] ?? null
@@ -182,6 +185,7 @@ ShellRoot {
             soundIcon: Sys.soundIcon
             brightness: Sys.brightness
             bluetooth: Sys.bluetooth
+            devices: Component { BlueList {} }
             nightLight: Sys.nightLight
             battery: Sys.batteryText
             song: Media.song
@@ -189,34 +193,26 @@ ShellRoot {
             batteryIcon: Sys.batteryIcon
             onSetVolume: to => Sys.setVolume(to)
             onToggleMute: Sys.toggleMute()
+            outputs: Sys.outputs.map(n => ({ name: n.description || n.name, on: n === Pipewire.defaultAudioSink }))
+            onPickOutput: index => Pipewire.preferredDefaultAudioSink = Sys.outputs[index]
             onSetBrightness: to => Sys.setBrightness(to)
             onToggle: what => what === "bluetooth" ? Sys.toggleBluetooth() : Sys.toggleNightLight()
             onPower: what => { if (what === "settings") return root.openSettings(); root.panel = ""; Sys.power(what); }
         }
     }
 
-    IpcHandler {
-        target: "overview"
-        function sample(): void { if (!lock.locked) { grid.sample = true; root.panel = "overview"; } }
-        function close(): void { root.panel = ""; }
-    }
     Overview { id: grid; open: root.panel === "overview"; onClose: root.panel = "" }
-    property bool testing: false
     GlobalShortcut { name: "clipboard"; description: "Clipboard"; onPressed: root.toggle("clipboard") }
-    IpcHandler {
-        target: "clipboard"
-        function test(on: bool): void { root.testing = on; root.panel = ""; }
-        function sample(): void { if (!lock.locked) root.panel = "sample"; }
-        function close(): void { root.panel = ""; }
-    }
     Clipboard {
+        id: clips
         visible: root.panel === "clipboard" || sample
-        sample: root.panel === "sample" || (root.testing && root.panel === "clipboard")
+        sample: root.panel === "sample"
         onCancel: root.panel = ""
     }
     Screenshot { id: shot; locked: lock.locked; onFrozen: { root.panel = ""; switcher.windows = []; } }
-    MeterWindow {}
-    BatteryWindow {}
+    MeterWindow { id: meter }
+    BatteryWindow { id: low }
     Lock { id: lock; onLockedChanged: if (locked) root.panel = "" }
     Switcher { id: switcher; onStarted: root.panel = "" }
+    Test { shell: root; card: () => menu.item; shot: shot; overview: grid; switcher: switcher; clipboard: clips; meter: meter; battery: low }
 }

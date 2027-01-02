@@ -33,8 +33,9 @@ QtObject {
 
     readonly property int bar: 48
     readonly property int row: 36
-    readonly property int fast: 120
-    readonly property int slow: 180
-    readonly property int zoom: 240 // a whole screen
+    property bool still: false // no animations, for ../../test.py
+    readonly property int fast: still ? 0 : 120
+    readonly property int slow: still ? 0 : 180
+    readonly property int zoom: still ? 0 : 240 // a whole screen
     readonly property var ease: [0.2, 0, 0, 1, 1, 1] // patel's one curve
 }

@@ -1,13 +1,17 @@
 import QtQuick
 import "."
 
-// an on/off switch with its name
+// an on/off switch with its name, and an arrow when there is more behind it
 Press {
     id: root
 
     property string icon
     property string title
     property bool on: false
+    property bool more: false
+    property bool unfolded: false
+    signal unfold()
+    onRightPressed: if (more) unfold()
 
     height: 44
     radius: Theme.r2
@@ -20,8 +24,22 @@ Press {
         color: root.on ? Theme.accent : Theme.subtle
     }
     Label {
-        anchors { left: parent.left; leftMargin: 38; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+        anchors { left: parent.left; leftMargin: 38; right: parent.right; rightMargin: root.more ? 40 : 8; verticalCenter: parent.verticalCenter }
         text: root.title
         color: root.on ? Theme.fg : Theme.muted
+    }
+    Press {
+        visible: root.more
+        anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+        width: 32; height: 36
+        open: root.unfolded
+        onPressed: root.unfold()
+        onRightPressed: root.unfold()
+        Ic {
+            anchors.centerIn: parent
+            name: "chevron-down"
+            rotation: root.unfolded ? 180 : 0
+            Behavior on rotation { NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
+        }
     }
 }

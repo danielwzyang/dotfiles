@@ -29,6 +29,7 @@ PanelWindow {
         rising.stop();
         started = false;
         drawn = 0;
+        drawnAll = 0;
         grid.open = 0;
         grid.front = "";
         grid.zoomed = grid.picked = grid.current >= 1 && grid.current <= 4 ? grid.current : 1;
@@ -52,6 +53,13 @@ PanelWindow {
         rising.stop();
         if (started) ending.restart();
     }
+    // for ../test.py
+    function told() {
+        const spots = Object.values(grid.spots), over = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+        return { open: grid.open, pictures: drawnAll, windows: grid.windows.map(w => w.n), over: spots.some((a, i) => spots.slice(i + 1).some(b => over(a, b))) };
+    }
+    function leave(n) { grid.go(n, null); }
+    property int drawnAll: 0
     Timer { id: late; interval: 150; onTriggered: root.start() }
     NumberAnimation { id: rising; target: grid; property: "open"; to: 1; duration: Theme.zoom; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } }
     SequentialAnimation {
@@ -107,7 +115,10 @@ PanelWindow {
                     live: true
                     constraintSize: Qt.size(parent.width, parent.height)
                     captureSource: parent.entry?.w ?? null
-                    onHasContentChanged: if (hasContent && parent.entry?.n === grid.zoomed && !parent.entry.away) root.drawn++
+                    onHasContentChanged: {
+                        if (hasContent) root.drawnAll++;
+                        if (hasContent && parent.entry?.n === grid.zoomed && !parent.entry.away) root.drawn++;
+                    }
                 }
             }
         }

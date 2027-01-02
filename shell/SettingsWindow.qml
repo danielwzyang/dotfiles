@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import "ui"
@@ -107,41 +106,9 @@ FloatingWindow {
     Component {
         id: bluetooth
         Column {
-            id: blue
             spacing: 20
-            readonly property var devices: (Sys.adapter?.devices.values ?? []).filter(d => d.name && d.name !== d.address.replace(/:/g, "-"))
-            Group {
-                Option { title: "Bluetooth"; note: Sys.adapter ? "" : "No bluetooth found"; Toggle { on: Sys.bluetooth; onPressed: Sys.toggleBluetooth() } }
-                Option {
-                    visible: Sys.bluetooth
-                    title: "Look for new devices"
-                    Toggle { on: Sys.adapter?.discovering ?? false; onPressed: Sys.adapter.discovering = !Sys.adapter.discovering }
-                }
-            }
-            Group {
-                visible: Sys.bluetooth && blue.devices.length > 0
-                title: "Devices"
-                Repeater {
-                    model: blue.devices
-                    Row36 {
-                        required property var modelData
-                        icon: "bluetooth"
-                        title: modelData.name
-                        on: modelData.connected
-                        note: modelData.connected ? "Connected" + (modelData.batteryAvailable ? ", " + Math.round(modelData.battery * 100) + "%" : "") : modelData.pairing ? "Pairing" : modelData.paired ? "Paired" : ""
-                        spare: paired ? 24 : 0
-                        readonly property bool paired: modelData.paired
-                        Press {
-                            visible: parent.paired
-                            anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
-                            width: 28; height: 28
-                            onPressed: parent.modelData.forget()
-                            Ic { anchors.centerIn: parent; name: "x"; size: 14; color: Theme.subtle }
-                        }
-                        onPressed: modelData.connected ? modelData.disconnect() : modelData.paired ? modelData.connect() : modelData.pair()
-                    }
-                }
-            }
+            Group { Option { title: "Bluetooth"; note: Sys.adapter ? "" : "No bluetooth found"; Toggle { on: Sys.bluetooth; onPressed: Sys.toggleBluetooth() } } }
+            Group { visible: Sys.bluetooth; title: "Devices"; BlueList {} }
         }
     }
 

@@ -1,9 +1,9 @@
 #!/bin/bash
-# `rice` gets the newest desktop and restarts it, `rice test` takes pictures of every menu
+# `rice` gets the newest desktop and restarts it, `rice test` tries everything and sends the result
 main() {
     set -euo pipefail
     cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
-    if [ "${1:-}" = test ]; then exec ./test.sh; fi
+    if [ "${1:-}" = test ]; then exec python3 ./test.py; fi
 
     # go on with what was pulled, this may be an older rice.sh
     if [ "${1:-}" != pulled ]; then
