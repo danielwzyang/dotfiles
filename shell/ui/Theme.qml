@@ -18,6 +18,7 @@ QtObject {
     readonly property color accent: "#82b1f0"
     readonly property color accentBg: "#2e82b1f0"
     readonly property color warn: "#e0b060"
+    readonly property color live: "#e5675e" // only while it records
     readonly property color warnBg: "#24e0b060"
     readonly property color track: "#1ffff8eb"
     readonly property color scrim: "#99080706"

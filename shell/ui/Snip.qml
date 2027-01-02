@@ -10,12 +10,14 @@ Item {
     signal cancel()
     property rect chosen // stays until it is copied or saved
     readonly property bool ready: frozen.status === Image.Ready && (mode === "Screen" || chosen.width > 0)
-    signal take(string what, string crop) // copy or save
+    signal take(string what, string crop) // copy, save, text or record
     focus: true
     Keys.onEscapePressed: cancel()
     Keys.onPressed: e => {
         if (e.matches(StandardKey.Copy)) crop("copy");
         else if (e.matches(StandardKey.Save)) crop("save");
+        else if (e.key === Qt.Key_T && e.modifiers & Qt.ControlModifier) crop("text");
+        else if (e.key === Qt.Key_R && e.modifiers & Qt.ControlModifier) crop("record");
         else return;
         e.accepted = true;
     }
@@ -41,6 +43,8 @@ Item {
     function crop(what) {
         if (!ready) return;
         const r = selection(0, 0);
+        // the recorder wants it in points, in whole ones
+        if (what === "record") return take(what, mode === "Screen" ? "screen" : `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)}`);
         const sx = frozen.sourceSize.width / width, sy = frozen.sourceSize.height / height;
         const x = Math.round(Math.max(0, r.x) * sx), y = Math.round(Math.max(0, r.y) * sy);
         const w = Math.round(Math.min(width, r.x + r.width) * sx) - x;
@@ -103,7 +107,7 @@ Item {
             }
             Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: Theme.lineStrong }
             Repeater {
-                model: ["Copy", "Save"]
+                model: ["Copy", "Save", "Text", "Record"]
                 Press {
                     required property string modelData
                     width: act.implicitWidth + 24; height: 32

@@ -2,6 +2,15 @@
 set -euo pipefail
 umask 077
 
+# hyprland can lose it while the screenshot bar closes, so look if it is there
+put() {
+    for _ in 1 2 3 4 5; do
+        wl-copy --type image/png < "$1"
+        sleep 0.1
+        if wl-paste --list-types 2>/dev/null | grep -qx image/png; then return; fi
+    done
+}
+
 save() {
     local dir="$HOME/Pictures/Screenshots" out
     mkdir -p "$dir"
@@ -11,16 +20,27 @@ save() {
     else
         magick "$1" -crop "$2" +repage "$out"
     fi
-    wl-copy --type image/png < "$out"
+    put "$out"
 }
 
 copy() {
     if [ "$2" = screen ]; then
-        wl-copy --type image/png < "$1"
+        put "$1"
     else
         magick "$1" -crop "$2" +repage "$1.part.png"
-        wl-copy --type image/png < "$1.part.png"
+        put "$1.part.png"
     fi
+}
+
+# the words in a picture
+text() {
+    local words languages=eng part=()
+    if tesseract --list-langs 2>/dev/null | grep -qx chi_sim; then languages=eng+chi_sim; fi
+    if [ "$2" != screen ]; then part=(-crop "$2" +repage); fi
+    words="$(magick "$1" "${part[@]}" -colorspace gray png:- | tesseract stdin stdout -l "$languages" --psm 6 2>/dev/null | sed -e 's/[[:space:]]*$//')" || true
+    if [ -z "${words//[[:space:]]/}" ]; then echo "said No text there"; return; fi
+    printf '%s' "$words" | wl-copy >/dev/null 2>&1
+    echo "said Text copied"
 }
 
 # keep cleanup in the reader: even if the shell dies its pipe closes
@@ -41,6 +61,7 @@ exec 3<&0
     case "$what" in
         copy) copy "$file" "$crop" ;;
         save) save "$file" "$crop" ;;
+        text) text "$file" "$crop" ;;
     esac
 ) &
 wait "$!"

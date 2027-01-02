@@ -7,6 +7,8 @@ dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 sudo dnf copr enable -y sdegler/hyprland # fedora dropped hyprland from its own repos
 sudo dnf install -y hyprland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk noctalia vercel-geist-fonts \
     quickshell qt6-qtsvg brightnessctl grim wl-clipboard cliphist ImageMagick
+sudo dnf install -y wf-recorder wtype tesseract tesseract-langpack-chi_sim google-noto-color-emoji-fonts || echo "something for recording, emoji or reading text is missing"
+sudo dnf install -y --allowerasing openh264 || echo "no openh264, recordings use another format" # fedora comes with an empty stand-in
 sudo dnf install -y hyprland-devel gcc-c++ || echo "no hyprland-devel, so the window buttons stay as they are"
 
 # symlink, moving any real file or folder out of the way first

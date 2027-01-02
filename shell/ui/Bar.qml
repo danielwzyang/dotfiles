@@ -21,7 +21,9 @@ Rectangle {
     // an icon stays the same item when another app opens or closes, a new one would flash
     onAppsChanged: sync()
     ListModel { id: icons }
+    property bool dragging: false
     function sync() {
+        if (dragging) return;
         const ids = apps.map(a => a.id);
         for (let i = icons.count - 1; i >= 0; i--) if (!ids.includes(icons.get(i).key)) icons.remove(i);
         ids.forEach((id, i) => {
@@ -36,6 +38,13 @@ Rectangle {
     signal appPressed(string id)
     signal appClosed(string id)
     signal appMenu(string id, real x)
+    signal appHovered(string id, real x)
+    signal appLeft()
+    signal arranged(var ids) // after an icon was dragged
+    property string recording: "" // how long already, 0:12
+    property string note: ""
+    signal recordingPressed()
+    signal notePressed()
     signal desktop()
     signal soundTurned(int by) // the mouse wheel on the sound icon
 
@@ -48,6 +57,7 @@ Rectangle {
         x: (parent.width - width) / 2; anchors.verticalCenter: parent.verticalCenter
         spacing: 4
         Behavior on x { enabled: root.ready; NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
+        move: Transition { enabled: root.ready; NumberAnimation { properties: "x"; duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
         add: Transition { enabled: root.ready; NumberAnimation { properties: "opacity,scale"; from: 0; to: 1; duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
 
         Press {
@@ -60,12 +70,42 @@ Rectangle {
         Repeater {
             model: icons
             Press {
+                id: app
                 required property string key
+                required property int index
                 readonly property var modelData: root.apps.find(a => a.id === key) ?? ({})
                 width: 40; height: 40; radius: Theme.r2
                 open: !!modelData.active
-                onPressed: root.appPressed(modelData.id)
+                onPressed: if (!dragged) root.appPressed(modelData.id)
                 onMiddlePressed: root.appClosed(modelData.id)
+                onHoveredChanged: hovered && !root.dragging ? root.appHovered(key, mapToItem(root, width / 2, 0).x) : root.appLeft()
+
+                // dragging: the icon follows the mouse and the others make room
+                property var from: null // the mouse and the icon when it began
+                property real pull: 0
+                property bool dragged: false
+                readonly property bool held: dragged && down
+                property real shift: held ? from.icon + pull - from.mouse - x : 0
+                Behavior on shift { enabled: !app.down; NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
+                transform: Translate { x: app.shift }
+                z: held ? 1 : 0
+                onDownChanged: {
+                    if (down) { from = null; dragged = false; return; }
+                    if (!dragged) return;
+                    root.dragging = false;
+                    const ids = [];
+                    for (let i = 0; i < icons.count; i++) ids.push(icons.get(i).key);
+                    root.arranged(ids);
+                }
+                onMoved: at => {
+                    if (!down) return;
+                    if (!from) from = { mouse: at.x, icon: x };
+                    if (!dragged && Math.abs(at.x - from.mouse) < 6) return;
+                    pull = at.x;
+                    if (!dragged) { dragged = root.dragging = true; root.appLeft(); }
+                    const to = Math.max(0, Math.min(icons.count - 1, Math.floor((from.icon + pull - from.mouse + 22) / 44) - 1)); // search is first
+                    if (to !== index) icons.move(index, to, 1);
+                }
                 onRightPressed: root.appMenu(modelData.id, mapToItem(root, width / 2, 0).x)
 
                 Image {
@@ -93,6 +133,26 @@ Rectangle {
         anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
         spacing: 4
 
+        Press {
+            visible: !!root.note
+            anchors.verticalCenter: parent.verticalCenter
+            width: said.implicitWidth + 20; height: 36
+            onPressed: root.notePressed()
+            Label { id: said; anchors.centerIn: parent; text: root.note; color: Theme.muted; font.pixelSize: Theme.small }
+        }
+        Press {
+            visible: !!root.recording
+            anchors.verticalCenter: parent.verticalCenter
+            width: films.implicitWidth + 20; height: 36
+            onPressed: root.recordingPressed()
+            Row {
+                id: films
+                anchors.centerIn: parent
+                spacing: 8
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: parent.parent.hovered ? 2 : 5; color: Theme.live; Behavior on radius { NumberAnimation { duration: Theme.fast } } }
+                Label { anchors.verticalCenter: parent.verticalCenter; text: parent.parent.hovered ? "Stop" : root.recording; font { pixelSize: Theme.small; features: ({ "tnum": 1 }) } }
+            }
+        }
         Press {
             visible: root.tray
             width: 32; height: 36

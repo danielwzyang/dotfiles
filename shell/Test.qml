@@ -16,10 +16,13 @@ Scope {
     property var clipboard
     property var meter
     property var battery
+    property var previews
+    property var emoji
+    property var snap
 
     IpcHandler {
         target: "test"
-        function listen(path: string): string { line.command = ["python3", path, "relay"]; line.running = true; return "running " + line.running + ", in " + Quickshell.env("XDG_RUNTIME_DIR"); }
+        function begin(): void { line.connected = true; } // not "listen", that means something else to `qs ipc`
         function ask(asked: string): string { return root.answer(asked); } // the slow way, if there is no socket
     }
     function answer(asked) {
@@ -28,13 +31,11 @@ Scope {
             return JSON.stringify({ got: can[name](...rest) ?? null });
         } catch (error) { return JSON.stringify({ wrong: String(error) }); }
     }
-    // quickshell's own Socket never connects on the laptop, nobody knows why
-    Process {
+    Socket {
         id: line
-        stdinEnabled: true
-        onExited: code => { console.warn("test relay stopped", code); root.stop(); }
-        stderr: SplitParser { onRead: wrong => console.warn("test relay", wrong) }
-        stdout: SplitParser { onRead: asked => line.write(root.answer(asked) + "\n") }
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/rice-test"
+        onConnectedChanged: if (!connected) root.stop()
+        parser: SplitParser { onRead: asked => { line.write(root.answer(asked) + "\n"); line.flush(); } }
     }
     function stop() { // also when the test was killed
         Theme.pace = 1;
@@ -70,6 +71,14 @@ Scope {
         overview: () => overview.told(),
         go: n => overview.leave(n),
         snip: (what, x, y, width, height) => shot.take(what, Qt.rect(x, y, width, height)),
+        rested: id => previews.hover(id, 800),
+        preview: () => ({ app: previews.app, windows: previews.windows.length }),
+        unrested: () => previews.close(),
+        emoji: text => { emoji.card.text = text; return emoji.card.results.slice(0, 5).map(e => e?.emoji); },
+        useEmoji: () => emoji.card.use(emoji.card.results[0]),
+        snapping: () => snap.visible,
+        snapTo: (parts, index) => snap.card.pick(parts, index),
+        recording: () => ({ running: Rec.running, seconds: Rec.seconds, file: Rec.file, note: Note.text }),
         clips: () => clipboard.count,
         volume: (to, muted) => { Sys.speaker.volume = to; Sys.speaker.muted = muted; },
         brightness: to => Sys.setBrightness(to),

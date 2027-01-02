@@ -45,13 +45,13 @@ ShellRoot {
 
     // what search can start: an app, a settings page or an action
     function launch(id) {
-        if (id === "do:screenshot") return shot.start(false);
+        if (id === "do:screenshot" || id === "do:record") return shot.start(false);
         panel = "";
         if (id.startsWith("page:")) { page = id.slice(5); openSettings(); }
         else if (id.startsWith("file:")) Files.open(id.slice(5));
         else if (id.startsWith("more:")) Sys.more(id.slice(5));
         else if (id.startsWith("copy:")) Quickshell.execDetached(["wl-copy", id.slice(5)]);
-        else if (id === "do:clipboard") toggle("clipboard");
+        else if (id === "do:clipboard" || id === "do:emoji") toggle(id.slice(3));
         else if (id.startsWith("do:")) Sys.power(id.slice(3));
         else Apps.launch(id);
     }
@@ -103,7 +103,14 @@ ShellRoot {
                 onToggle: panel => root.toggle(panel)
                 onElsewhere: root.panel = ""
                 onDesktop: { root.panel = ""; Apps.desktop(); }
-                onAppPressed: id => { root.panel = ""; Apps.press(id); }
+                onAppPressed: id => { root.panel = ""; previews.close(); Apps.press(id); }
+                onAppHovered: (id, x) => previews.hover(id, x)
+                onAppLeft: previews.unhover()
+                onArranged: ids => Apps.arrange(ids)
+                recording: Rec.running ? Rec.time : ""
+                onRecordingPressed: Rec.stop()
+                note: Note.text
+                onNotePressed: Note.open()
                 onAppClosed: id => Apps.closeAll(id)
                 onAppMenu: (id, x) => { root.panel = ""; root.menuApp = id; root.menuAt = x; root.panel = "app"; }
             }
@@ -112,7 +119,7 @@ ShellRoot {
 
     // one see-through layer over the screen holds the open panel, a press outside closes it
     PanelWindow {
-        visible: !!root.panel && !["overview", "clipboard", "sample"].includes(root.panel)
+        visible: !!root.panel && !["overview", "clipboard", "sample", "snap", "emoji"].includes(root.panel)
         anchors { left: true; right: true; top: true; bottom: true }
         color: "transparent"
         WlrLayershell.namespace: "rice-panel"
@@ -201,6 +208,13 @@ ShellRoot {
         }
     }
 
+    Preview { id: previews; blocked: !!root.panel || lock.locked || shot.picking || switcher.windows.length > 0 }
+    GlobalShortcut { name: "emoji"; description: "Emoji"; onPressed: root.toggle("emoji") }
+    Emoji { id: emoji; open: root.panel === "emoji"; onClose: root.panel = "" }
+    GlobalShortcut { name: "snap"; description: "Window layouts"; onPressed: { snap.byMouse = false; root.toggle("snap"); } }
+    GlobalShortcut { name: "snap-hover"; description: "Window layouts from the square button"; onPressed: if (!root.panel && !lock.locked) { snap.byMouse = true; root.panel = "snap"; } }
+    GlobalShortcut { name: "snap-away"; description: "The square button was pressed"; onPressed: if (root.panel === "snap") root.panel = "" }
+    Snap { id: snap; open: root.panel === "snap"; onClose: if (root.panel === "snap") root.panel = "" }
     Overview { id: grid; open: root.panel === "overview"; onClose: root.panel = "" }
     GlobalShortcut { name: "clipboard"; description: "Clipboard"; onPressed: root.toggle("clipboard") }
     Clipboard {
@@ -214,5 +228,5 @@ ShellRoot {
     BatteryWindow { id: low }
     Lock { id: lock; onLockedChanged: if (locked) root.panel = "" }
     Switcher { id: switcher; onStarted: root.panel = "" }
-    Test { shell: root; card: () => menu.item; shot: shot; overview: grid; switcher: switcher; clipboard: clips; meter: meter; battery: low }
+    Test { shell: root; card: () => menu.item; shot: shot; overview: grid; switcher: switcher; clipboard: clips; meter: meter; battery: low; previews: previews; emoji: emoji; snap: snap }
 }

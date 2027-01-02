@@ -36,7 +36,21 @@ local function box(w, place)
     local half = a.w // 2
     if place == "left" then return { x = a.x, y = a.y, w = half, h = a.h } end
     if place == "right" then return { x = a.x + half, y = a.y, w = a.w - half, h = a.h } end
+    local x, y, width, height = place:match("^(%d+),(%d+),(%d+),(%d+)$") -- any other part of it, in twelfths
+    if x then
+        local left, top = a.w * x // 12, a.h * y // 12
+        return { x = a.x + left, y = a.y + top, w = a.w * (x + width) // 12 - left, h = a.h * (y + height) // 12 - top }
+    end
     return a
+end
+-- every part that ../shell/ui/SnapCard.qml has, to know them again after a reload
+local parts = { "fill", "left", "right" }
+for _, across in ipairs({ "0,4", "0,6", "0,8", "4,4", "4,8", "6,6", "8,4" }) do
+    local x, width = across:match("(%d+),(%d+)")
+    for _, down in ipairs({ "0,12", "0,6", "6,6" }) do
+        local y, height = down:match("(%d+),(%d+)")
+        parts[#parts + 1] = x .. "," .. y .. "," .. width .. "," .. height
+    end
 end
 
 -- even numbers, so nothing lands on half a pixel
@@ -54,8 +68,8 @@ local function known(w)
     for _, tag in ipairs(w.tags or {}) do ours = ours or tag:match("^placed") ~= nil end
     if ours and not places[w.address] then
         places[w.address] = "free"
-        for _, place in ipairs({ "fill", "left", "right" }) do
-            if is_at(w, box(w, place)) then places[w.address] = place end
+        for i = #parts, 1, -1 do -- the first ones win
+            if is_at(w, box(w, parts[i])) then places[w.address] = parts[i] end
         end
     end
     return places[w.address]
@@ -101,7 +115,17 @@ local function part(address)
     return other
 end
 
+-- windows that were put next to each other from the layouts come forward together
+local team = {} -- address -> all of their addresses
+local function leave(address)
+    for i, a in ipairs(team[address] or {}) do
+        if a == address then table.remove(team[address], i) break end
+    end
+    team[address] = nil
+end
+
 local function put(w, place, b)
+    leave(w.address)
     local now = places[w.address]
     if now == "free" and place ~= "free" then
         free[w.address] = { x = w.at.x, y = w.at.y, w = w.size.x, h = w.size.y }
@@ -156,6 +180,40 @@ local function half(w, side)
     end
     put(w, side)
     raise(w)
+end
+
+-- window 1 in part i of a layout, and the ones you used before it in the other parts
+function window_snap(address, i, layout)
+    local w = get(address)
+    if not w or not known(w) or w.fullscreen ~= 0 or w.workspace.id < 1 or not layout[i] then return end
+    if #layout == 2 and layout[1] == "0,0,6,12" and layout[2] == "6,0,6,12" then return half(w, i == 1 and "left" or "right") end
+    local rest = {}
+    for _, o in ipairs(hl.get_workspace_windows(w.workspace)) do
+        if o.address ~= address and known(o) and o.fullscreen == 0 then rest[#rest + 1] = o end
+    end
+    table.sort(rest, function(a, b) return a.focus_history_id < b.focus_history_id end)
+    local to, n = { { w, layout[i] } }, 0
+    for k, place in ipairs(layout) do
+        if k ~= i then
+            n = n + 1
+            if rest[n] then to[#to + 1] = { rest[n], place } end
+        end
+    end
+    local all, alone = {}, {}
+    for k, one in ipairs(to) do
+        all[k] = one[1].address
+        alone[#alone + 1] = part(one[1].address)
+    end
+    for k = #to, 1, -1 do
+        put(to[k][1], to[k][2])
+        raise(to[k][1])
+    end
+    if #all > 1 then for _, a in ipairs(all) do team[a] = all end end
+    for _, a in ipairs(alone) do -- the other half of one of them has the screen for itself again
+        local o = get(a)
+        if o and not team[a] and places[a] ~= "free" then put(o, "fill") end
+    end
+    run(hl.dsp.focus({ window = ref(address) }))
 end
 
 -- the keys work on the window you are in, and never on dialogs
@@ -271,6 +329,7 @@ function desktop_press() windows.desktop() end
 
 hl.on("window.close", function(w)
     local other = get(part(w.address))
+    leave(w.address)
     places[w.address], free[w.address] = nil, nil
     if other and places[other.address] ~= "free" then put(other, "fill") end
 end)
@@ -303,6 +362,10 @@ hl.on("window.active", function(w)
     if not w or not w.floating or not w.workspace then return end
     local other = get(partner[w.address])
     if other and other.workspace and other.workspace.id == w.workspace.id then raise(other) end
+    for _, a in ipairs(team[w.address] or {}) do
+        local o = a ~= w.address and get(a)
+        if o and o.workspace and o.workspace.id == w.workspace.id then raise(o) end
+    end
     raise(w)
     if w.fullscreen == 2 then
         -- back in a full screen video: everything else goes under it, the newest highest
@@ -343,7 +406,23 @@ end
 -- dragging with the mouse: to an edge it takes that half, to the top it fills,
 -- pulled away from its place it gets small, and the line between two halves moves both
 local drag
+-- resting on the square button shows the layouts. apps draw their buttons themselves, so this goes by where they always are
+local resting = 0
+local function rest()
+    local w, c = hl.get_active_window(), hl.get_cursor_pos()
+    local on = false
+    if w and c and not drag and known(w) and w.fullscreen == 0 then
+        local right, down = w.at.x + w.size.x - c.x, c.y - w.at.y
+        on = right >= 33 and right <= 58 and down >= 8 and down <= 40
+    end
+    resting = on and resting + 1 or 0
+    if resting == 3 then hl.dispatch(hl.dsp.global("quickshell:snap-hover")) end
+    soon(150, rest)
+end
+soon(1000, rest)
+
 function windows.press()
+    if resting >= 3 then hl.dispatch(hl.dsp.global("quickshell:snap-away")) end
     local w = hl.get_active_window()
     drag = nil
     soon(1, function() -- the press may have gone to another window
@@ -384,7 +463,14 @@ function windows.release()
                 free[w.address] = d -- small again means where it was before this
                 places[w.address] = "fill"
             end
-            if c.x <= a.x + 8 then
+            local side = (c.x <= a.x + 8 and "0") or (c.x >= a.x + a.w - 8 and "6")
+            local level = (c.y <= a.y + a.h * 0.12 and "0") or (c.y >= a.y + a.h * 0.88 and "6")
+            if side and level then -- a corner takes a quarter
+                local other = get(part(w.address))
+                put(w, side .. "," .. level .. ",6,6")
+                if other then put(other, "fill") end
+                raise(w)
+            elseif c.x <= a.x + 8 then
                 half(w, "left")
             elseif c.x >= a.x + a.w - 8 then
                 half(w, "right")

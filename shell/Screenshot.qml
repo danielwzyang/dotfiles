@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import "ui"
+import "svc"
 
 Scope {
     id: root
@@ -38,14 +39,21 @@ Scope {
         file = "";
         windows = [];
     }
+    function film(area) {
+        const on = top.screen, [x, y, size] = area.split(/[, ]/);
+        finish("cancel");
+        Rec.start(area === "screen" ? on.name : `${+x + on.x},${+y + on.y} ${size}`);
+    }
     onLockedChanged: if (locked) finish("cancel")
     GlobalShortcut { name: "screenshot"; description: "Screenshot"; onPressed: root.start(false) }
+    GlobalShortcut { name: "record"; description: "Record the screen"; onPressed: Rec.running ? Rec.stop() : root.start(false) }
     GlobalShortcut { name: "screen"; description: "Whole screen"; onPressed: root.start(true) }
     Process {
         id: shot
         onExited: root.finish("cancel")
         stdout: SplitParser {
             onRead: line => {
+                if (line.startsWith("said ")) return Note.say(line.slice(5));
                 if (root.locked || !shot.stdinEnabled) return;
                 if (!root.file) { root.file = line; return; }
                 const n = Hyprland.focusedWorkspace?.id;
@@ -57,7 +65,18 @@ Scope {
             }
         }
     }
+    // the recorder only looks up when the screen changes, so something has to change for it to notice the end
     PanelWindow {
+        visible: Rec.ending
+        anchors { left: true; right: true; top: true; bottom: true }
+        exclusionMode: ExclusionMode.Ignore
+        color: "#01000000"
+        mask: Region {}
+        WlrLayershell.namespace: "rice-end"
+        WlrLayershell.layer: WlrLayer.Overlay
+    }
+    PanelWindow {
+        id: top
         visible: root.picking
         anchors { left: true; right: true; top: true; bottom: true }
         exclusionMode: ExclusionMode.Ignore
@@ -73,7 +92,7 @@ Scope {
                 picture: root.file ? "file://" + root.file : ""
                 windows: root.windows
                 onCancel: root.finish("cancel")
-                onTake: (what, crop) => root.finish(what + " " + crop)
+                onTake: (what, crop) => what === "record" ? root.film(crop) : root.finish(what + " " + crop)
             }
         }
     }

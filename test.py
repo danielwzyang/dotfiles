@@ -59,8 +59,7 @@ class Shell:
         door.bind(path)
         door.listen(1)
         door.settimeout(1)
-        said = subprocess.run(["qs", "-c", "rice", "ipc", "call", "test", "listen", os.path.realpath(__file__)], capture_output=True, text=True, timeout=5)
-        self.said = said.stdout.strip()
+        said = subprocess.run(["qs", "-c", "rice", "ipc", "call", "test", "begin"], capture_output=True, timeout=5)
         if said.returncode:
             sys.exit("the shell doesn't answer, run `rice` first")
         self.file = None
@@ -68,8 +67,8 @@ class Shell:
             self.line = door.accept()[0]
             self.line.settimeout(5)
             self.file = self.line.makefile("rw")
-        except OSError as error:
-            self.said += f", here {path}, {error}"
+        except OSError:
+            pass
         door.close()
         os.remove(path)
 
@@ -469,6 +468,7 @@ def clipboard():
             check(what.split()[0] + " also copies it", until(lambda: size(run("wl-paste", "-t", "image/png"))), say("wl-paste", "--list-types"))
             until(lambda: not subprocess.run(["pgrep", "-f", "svc/shot.sh"], stdout=subprocess.DEVNULL).returncode == 0)
             clean(new)
+        extras()
     finally:
         if kept:
             copy(kept, kind)
@@ -478,6 +478,51 @@ def clipboard():
         for line in history():
             if number(line) > newest and not (kept and kind != "image/png" and line.split("\t", 1)[1][:40] == " ".join(kept.decode(errors="replace").split())[:40]):
                 run("cliphist", "delete", data=(line + "\n").encode())
+
+
+# --- previews, layouts, emoji, text and recording
+
+VIDEOS = os.path.expanduser("~/Videos/Recordings")
+
+
+def extras():
+    shell.rested("org.gnome.Nautilus")
+    check("resting on an icon shows its windows", until(lambda: shell.preview()["windows"] == 2), shell.preview())
+    picture("previews", 0.2, bottom(1000, 280))
+    shell.unrested()
+
+    one, two = ours
+    x, y, w, h = area()
+    press("snap")
+    check("super+z shows the layouts", until(shell.snapping))
+    picture("layouts")
+    shell.snapTo(["0,0,4,12", "4,0,8,12"], 1)
+    check("and puts two windows there", until(lambda: {tuple(window(a)["size"]) for a in ours} == {(w * 4 // 12, h), (w - w * 4 // 12, h)}), [window(a)["size"] for a in ours])
+    key("up")
+    lua(f'window_press("{one}", "show")')
+    key("up")
+
+    press("emoji")
+    check("super+. shows emoji", until(lambda: "\U0001f355" in shell.emoji("pizza")))
+    picture("emoji", part=middle(500, 480))
+    shell.rest()
+    check("typing emoji", shutil.which("wtype"), "no wtype")
+
+    press("screenshot")
+    until(lambda: shell.snip("text", 0, 40, 220, 300), 4)
+    check("copies the text in a picture", until(lambda: shell.recording()["note"], 6) == "Text copied" and "Documents" in say("wl-paste", "-n"), shell.recording()["note"])
+
+    before = set(os.listdir(VIDEOS)) if os.path.isdir(VIDEOS) else set()
+    press("screenshot")
+    until(lambda: shell.snip("record", 200, 200, 400, 300), 4)
+    began = until(lambda: shell.recording()["seconds"] >= 0, 9)
+    time.sleep(0.4)
+    press("record")
+    ended = until(lambda: not shell.recording()["running"], 4)
+    said = shell.recording()
+    check("records the screen", began and ended and said["file"] and os.path.getsize(said["file"]) > 1000, said)
+    if said["file"].startswith(VIDEOS) and os.path.basename(said["file"]) not in before:
+        os.remove(said["file"])
 
 
 # --- what only has to be there
@@ -607,18 +652,6 @@ def main():
         shutil.rmtree(top)
 
 
-if sys.argv[1:] == ["relay"]: # started by the shell, hands on what test.py asks and what the shell says
-    import threading
-    line = socket.socket(socket.AF_UNIX)
-    line.connect(f"{runtime}/rice-test")
-
-    def back():
-        while part := os.read(0, 65536):
-            line.sendall(part)
-    threading.Thread(target=back, daemon=True).start()
-    while part := line.recv(65536):
-        os.write(1, part)
-    os._exit(0)
 if sys.argv[1:2] == ["probe"]: # started by the shell too, when copying from there doesn't work
     with open(sys.argv[2], "w") as file:
         subprocess.run(["bash", "-xc", """id -Z; env | grep -E '^(XDG|WAYLAND|TMP|HYPR|DISPLAY)' | sort
@@ -630,7 +663,7 @@ if "HYPRLAND_INSTANCE_SIGNATURE" not in os.environ:
 signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
 shell = Shell()
 if not shell.file:
-    check("the test's own socket", False, "slower without it, " + shell.said)
+    check("the test's own socket", False, "slower without it")
 print("trying everything, hands off for a few seconds")
 side, packing = ThreadPoolExecutor(16), []
 top = tempfile.mkdtemp(prefix="rice-")

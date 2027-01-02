@@ -37,11 +37,24 @@ Singleton {
             open.get(id).push(w);
         }
         const mine = pinned.map(p => entry(p)?.id ?? p);
-        return [...mine, ...[...open.keys()].filter(id => !mine.includes(id))].map(id => ({
+        return sorted([...mine, ...[...open.keys()].filter(id => !mine.includes(id))]).map(id => ({
             id, image: image(id),
             running: open.has(id),
             active: !!active && idOf(active) === id
         }));
+    }
+
+    // dragging an icon puts it somewhere else, what isn't in there yet comes last
+    property var order: []
+    function sorted(ids) {
+        const place = id => order.includes(id) ? order.indexOf(id) : 999;
+        return ids.map((id, i) => ({ id, i })).sort((a, b) => place(a.id) - place(b.id) || a.i - b.i).map(x => x.id);
+    }
+    function arrange(ids) {
+        order = ids;
+        const id = p => entry(p)?.id ?? p;
+        const now = sorted(pinned.map(id)).map(i => pinned.find(p => id(p) === i));
+        if (now.join() !== pinned.join()) { pinned = now; keep(); }
     }
 
     function entry(id) { return DesktopEntries.byId(id) ?? DesktopEntries.heuristicLookup(id); }
@@ -69,6 +82,9 @@ Singleton {
     // the same list gnome keeps, so both desktops show the same apps
     function pin(id) {
         pinned = isPinned(id) ? pinned.filter(p => (entry(p)?.id ?? p) !== id) : [...pinned, id];
+        keep();
+    }
+    function keep() {
         Quickshell.execDetached(["gsettings", "set", "org.gnome.shell", "favorite-apps", "[" + pinned.map(p => `'${p}.desktop'`).join(", ") + "]"]);
     }
     function closeAll(id) { windowsOf(id).forEach(w => w.close()); }
@@ -80,7 +96,8 @@ Singleton {
         ["page:battery", "battery-5", "Battery", "power saver charge"], ["page:touchpad", "mouse-pointer-2", "Mouse and touchpad", "scroll speed pointer acceleration left handed"],
         ["page:keys", "keyboard", "Keyboard", "keys shortcuts caps lock escape repeat"], ["page:wifi", "settings", "Settings", "preferences"],
         ["more:", "settings", "More settings", "gnome printers users date time zone region language default apps accounts vpn accessibility about"],
-        ["do:clipboard", "clipboard", "Clipboard history", "copy paste"], ["do:screenshot", "camera", "Screenshot", "capture snip"],
+        ["do:clipboard", "clipboard", "Clipboard history", "copy paste"], ["do:screenshot", "camera", "Screenshot", "capture snip text ocr"],
+        ["do:record", "record", "Record the screen", "film video capture"], ["do:emoji", "emoji", "Emoji", "smiley symbols"],
         ["do:lock", "lock", "Lock", ""], ["do:suspend", "moon-star", "Sleep", "suspend"], ["do:reboot", "rotate-ccw", "Restart", "reboot"],
         ["do:poweroff", "power", "Shut down", "power off"], ["do:logout", "log-out", "Log out", "sign out"]]
 

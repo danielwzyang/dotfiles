@@ -64,6 +64,8 @@ hl.bind("ALT + F4", hl.dsp.window.close())
 super("Tab", shell("overview"))
 super("Q", hl.dsp.window.close())
 super("V", shell("clipboard"))
+super("period", shell("emoji"))
+super("Z", shell("snap"))
 super("L", shell("lock"))
 super("comma", shell("settings"))
 super("I", shell("settings"))
@@ -92,6 +94,7 @@ hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
 hl.bind("Print", shell("screenshot"))
 hl.bind("SHIFT + Print", shell("screen"))
 super("SHIFT + S", shell("screenshot"))
+super("SHIFT + R", shell("record"))
 
 -- workspaces, out of the way until wanted
 for i = 1, 4 do
