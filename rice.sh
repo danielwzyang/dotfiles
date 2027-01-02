@@ -1,5 +1,5 @@
 #!/bin/bash
-# `rice` gets the newest desktop and restarts it, `rice test` tries everything and sends the result
+# `rice` gets the newest desktop, restarts it, tries everything and sends the result. `rice test` only does the last part
 main() {
     set -euo pipefail
     cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
@@ -20,7 +20,7 @@ main() {
         echo "$want" > ~/.local/state/rice-installed
     fi
 
-    local made=~/.local/state/rice-buttons/made-for before
+    local made=~/.local/state/rice-buttons/made-for before tries=0
     before="$(cat "$made" 2>/dev/null || true)"
     ./buttons.sh || echo "the window buttons did not build, send claude what it says above"
 
@@ -34,7 +34,10 @@ main() {
 
     # everything above is there at once, only a new hyprland or new window buttons need a new session
     if [ "$(cat "$made" 2>/dev/null || true)" = "$before" ]; then
-        echo "done, no need to log out"
+        echo "done, no need to log out. now the test"
+        until qs -c rice ipc call panel open >/dev/null 2>&1 || [ $((++tries)) -ge 50 ]; do sleep 0.2; done
+        sleep 1 # the bar moves in first
+        exec python3 ./test.py
     elif read -rp "this one needs a log out, which closes your windows. Enter to do it now, n for later: " answer && [ -z "$answer" ]; then
         hyprctl dispatch 'hl.dsp.exit()'
     else
