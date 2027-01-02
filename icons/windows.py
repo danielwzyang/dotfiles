@@ -185,7 +185,7 @@ def main(out):
     with ThreadPoolExecutor(8) as pool:
         for work, jobs in ((icon, [(f, n, names) for f, group in ICONS.items() for n, names in group.items()]), (pointer, POINTERS.items())):
             list(pool.map(work, jobs))
-    put(f"{out}/apps/scalable/.svg", get(TERMINAL + "Terminal.svg"), "org.gnome.Ptyxis org.gnome.Terminal org.gnome.Console utilities-terminal".split())
+    put(f"{out}/apps/scalable/.svg", get(TERMINAL + "Terminal.svg"), "com.mitchellh.ghostty org.gnome.Ptyxis org.gnome.Terminal org.gnome.Console utilities-terminal".split())
 
     sizes = (16, 20, 24, 32, 40, 48, 64)
     parts = []

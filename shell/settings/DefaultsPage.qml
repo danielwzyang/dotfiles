@@ -17,6 +17,7 @@ Group {
             required property var modelData
             readonly property var it: root.kinds[modelData[0]] ?? ({ now: "", all: [] })
             title: modelData[1]
+            ready: modelData[0] in root.kinds
             value: it.now
             options: [...new Set([it.now, ...it.all])].filter(id => id && Apps.entry(id)).map(id => [id, Apps.entry(id).name, Apps.image(id)])
             onPicked: to => Run.script("defaults", ["set", modelData[0], to], () => root.refresh())

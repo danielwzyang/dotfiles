@@ -238,7 +238,7 @@ end
 -- window 1 in part i of a layout, and the ones you used before it in the other parts
 function window_snap(address, i, layout)
     local w = get(address)
-    if not w or not known(w) or w.fullscreen ~= 0 or w.workspace.id < 1 or not layout[i] then return end
+    if not w or not known(w) or w.fullscreen ~= 0 or (w.workspace.id or 0) < 1 or not layout[i] then return end
     if #layout == 2 and layout[1] == "0,0,6,12" and layout[2] == "6,0,6,12" then return half(w, i == 1 and "left" or "right") end
     if choice(w, #layout - 1) then
         local other, empty = get(part(address)), {}

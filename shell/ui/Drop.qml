@@ -9,6 +9,7 @@ Column {
     property var options: []
     property string value
     property bool search: false
+    property bool ready: true // false while it still looks
     property bool open: false
     signal picked(string to)
     readonly property var mine: options.find(o => o[0] === value)
@@ -32,7 +33,7 @@ Column {
             anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
             spacing: 8
             Image { visible: !!root.mine?.[2]; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; sourceSize: Qt.size(40, 40); source: root.mine?.[2] ?? "" }
-            Label { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, root.width / 2); text: root.mine?.[1] ?? (root.value || "Not set"); color: Theme.muted }
+            Label { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, root.width / 2); text: root.mine?.[1] ?? (root.value || (root.ready ? "Not set" : "")); color: Theme.muted }
             Ic { anchors.verticalCenter: parent.verticalCenter; name: "chevron-down"; size: 14; rotation: root.open ? 180 : 0; Behavior on rotation { NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } } }
         }
     }

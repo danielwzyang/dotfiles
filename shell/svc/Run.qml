@@ -21,7 +21,11 @@ Singleton {
             property string input
             stdout: StdioCollector { id: out }
             onStarted: if (input) { write(input); stdinEnabled = false; }
-            onExited: code => { if (done) done(out.text, code); one.destroy(); }
+            onExited: code => {
+                try { if (done) done(out.text, code); }
+                catch (e) { if (!/Invalid write to global property|root is not defined/.test(e)) console.warn(e, e.stack); } // that page is closed already
+                one.destroy();
+            }
         }
     }
 }

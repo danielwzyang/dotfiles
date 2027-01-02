@@ -286,7 +286,7 @@ def overview():
     two = ours[1]
     lua(f'window_to("{two}", 4)')
     check("a window goes to another workspace", until(lambda: window(two)["workspace"]["id"] == 4))
-    mine = [w for w in clients() if w["mapped"] and (1 <= w["workspace"]["id"] <= 4 or re.fullmatch("special:min[1-4]", w["workspace"]["name"]))]
+    mine = [w for w in clients() if w["mapped"] and (1 <= w["workspace"].get("id", 0) <= 4 or re.fullmatch("special:min[1-4]", w["workspace"]["name"]))]
     press("overview")
     until(lambda: (told := shell.overview())["open"] == 1 and told["pictures"] >= len(mine))
     told = shell.overview()
@@ -360,7 +360,7 @@ def settings():
         if page == "battery":
             until(lambda: shell.battery()["points"], 3)
             check("the day's battery", shell.battery()["points"] > 1, shell.battery())
-        picture(f"settings-{page}", 0.35 if page in ("defaults", "date", "account", "about", "vpn", "printers", "display") else 0.08, middle(900, 760))
+        picture(f"settings-{page}", 1 if page in ("defaults", "display") else 0.35 if page in ("date", "account", "about", "vpn", "printers") else 0.08, middle(900, 760))
     shell.closeSettings()
     check("settings closes", until(lambda: not there()))
 

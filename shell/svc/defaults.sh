@@ -14,8 +14,9 @@ case "$1" in
 list) # kind TAB app now TAB the others
     for kind in web mail folders pdf pictures videos music text; do
         set -- ${types[$kind]}
-        now="$(xdg-mime query default "$1" 2>/dev/null)"
-        all="$(LC_ALL=C gio mime "$1" 2>/dev/null | grep -oE '[^[:space:]]+\.desktop' | sort -u | tr '\n' ' ')"
+        said="$(LC_ALL=C gio mime "$1" 2>/dev/null)"
+        now="$(sed -n '1s/^Default application for .*: //p' <<<"$said")"
+        all="$(grep -oE '[^[:space:]]+\.desktop' <<<"$said" | sort -u | tr '\n' ' ')"
         printf '%s\t%s\t%s\n' "$kind" "${now%.desktop}" "${all//.desktop/}"
     done
     ;;
