@@ -266,6 +266,9 @@ function windows.desktop()
     cleared[here.id] = nil
 end
 
+-- for the right end of the taskbar
+function desktop_press() windows.desktop() end
+
 hl.on("window.close", function(w)
     local other = get(part(w.address))
     places[w.address], free[w.address] = nil, nil

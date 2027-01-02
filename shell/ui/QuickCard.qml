@@ -36,13 +36,27 @@ Card {
     Rectangle { width: parent.width; height: 1; color: Theme.line }
     Item { width: 1; height: 6 }
     // above the button that opens them, so pressing it twice can't shut anything down
-    Repeater {
-        model: root.leaving ? [["moon-star", "Sleep", "suspend"], ["rotate-ccw", "Restart", "reboot"], ["power", "Shut down", "poweroff"], ["log-out", "Log out", "logout"]] : []
-        Row36 {
-            required property var modelData
-            icon: modelData[0]
-            title: modelData[1]
-            onPressed: root.power(modelData[2])
+    Item {
+        width: parent.width
+        height: root.leaving ? rows.height : 0
+        opacity: root.leaving ? 1 : 0
+        visible: height > 0
+        enabled: root.leaving
+        clip: true
+        Behavior on height { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+        Column {
+            id: rows
+            width: parent.width
+            Repeater {
+                model: [["moon-star", "Sleep", "suspend"], ["rotate-ccw", "Restart", "reboot"], ["power", "Shut down", "poweroff"], ["log-out", "Log out", "logout"]]
+                Row36 {
+                    required property var modelData
+                    icon: modelData[0]
+                    title: modelData[1]
+                    onPressed: root.power(modelData[2])
+                }
+            }
         }
     }
     Item {

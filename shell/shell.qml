@@ -92,6 +92,7 @@ ShellRoot {
                 now: clock.date
                 onToggle: panel => root.toggle(panel)
                 onElsewhere: root.panel = ""
+                onDesktop: { root.panel = ""; Apps.desktop(); }
                 onAppPressed: id => { root.panel = ""; Apps.press(id); }
                 onAppClosed: id => Apps.closeAll(id)
                 onAppMenu: (id, x) => { root.panel = ""; root.menuApp = id; root.menuAt = x; root.panel = "app"; }
@@ -121,6 +122,10 @@ ShellRoot {
                 active: !!root.panel
                 sourceComponent: ({ search, wifi, quick, calendar, app: appMenu })[root.panel] ?? null
                 anchors.bottom: parent.bottom
+                // comes up a little, hyprland fades it in and out
+                transform: Translate { id: lift }
+                onLoaded: rise.restart()
+                NumberAnimation { id: rise; target: lift; property: "y"; from: 12; to: 0; duration: Theme.slow; easing.type: Easing.OutCubic }
                 x: root.panel === "search" ? (place.width - width) / 2 : root.panel === "app" ? root.menuAt - width / 2 - 8 : place.width - width
             }
         }

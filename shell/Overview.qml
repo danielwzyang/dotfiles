@@ -33,7 +33,7 @@ PanelWindow {
         windows: !root.visible ? [] : root.sample ? [
             { n: 1, x: 0, y: 0, width: grid.width / 2, height: grid.height, image: Apps.image(Apps.pinned[0] ?? "application-x-executable") },
             { n: 1, x: grid.width / 2, y: 0, width: grid.width / 2, height: grid.height, image: Apps.image(Apps.pinned[1] ?? "application-x-executable") },
-            { n: 3, away: true, image: Apps.image(Apps.pinned[2] ?? "application-x-executable") }
+            { n: 1, away: true, image: Apps.image(Apps.pinned[2] ?? "application-x-executable") }
         ] : scene.windows
         onCancel: root.close()
         onGo: (n, c) => { if (!root.sample) scene.go(n, c); root.close(); }

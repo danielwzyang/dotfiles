@@ -8,14 +8,24 @@ Item {
     property var windows: []
     property string mode: "Area"
     signal cancel()
-    signal take(string crop)
+    property rect chosen // stays until it is copied or saved
+    readonly property bool ready: frozen.status === Image.Ready && (mode === "Screen" || chosen.width > 0)
+    signal take(string what, string crop) // copy or save
     focus: true
     Keys.onEscapePressed: cancel()
+    Keys.onPressed: e => {
+        if (e.matches(StandardKey.Copy)) crop("copy");
+        else if (e.matches(StandardKey.Save)) crop("save");
+        else return;
+        e.accepted = true;
+    }
+    onModeChanged: chosen = Qt.rect(0, 0, 0, 0)
 
     Image { id: frozen; anchors.fill: parent; source: root.picture; cache: false }
 
     function selection(x, y) {
         if (mode === "Screen") return Qt.rect(0, 0, width, height);
+        if (chosen.width > 0) return chosen;
         if (mode === "Window") {
             for (let i = windows.length - 1; i >= 0; i--) {
                 const w = windows[i];
@@ -28,13 +38,14 @@ Item {
         return Qt.rect(0, 0, 0, 0);
     }
 
-    function crop(r) {
-        if (frozen.status !== Image.Ready) return;
+    function crop(what) {
+        if (!ready) return;
+        const r = selection(0, 0);
         const sx = frozen.sourceSize.width / width, sy = frozen.sourceSize.height / height;
         const x = Math.round(Math.max(0, r.x) * sx), y = Math.round(Math.max(0, r.y) * sy);
         const w = Math.round(Math.min(width, r.x + r.width) * sx) - x;
         const h = Math.round(Math.min(height, r.y + r.height) * sy) - y;
-        if (w > 0 && h > 0) take(mode === "Screen" ? "screen" : `${w}x${h}+${x}+${y}`);
+        if (w > 0 && h > 0) take(what, mode === "Screen" ? "screen" : `${w}x${h}+${x}+${y}`);
     }
 
     readonly property rect box: selection(mouse.mouseX, mouse.mouseY)
@@ -55,10 +66,12 @@ Item {
         acceptedButtons: Qt.LeftButton
         hoverEnabled: true
         cursorShape: Qt.CrossCursor
-        onPressed: e => start = Qt.point(e.x, e.y)
+        onPressed: e => { start = Qt.point(e.x, e.y); root.chosen = Qt.rect(0, 0, 0, 0); }
         onReleased: e => {
-            if (root.mode !== "Area") return root.crop(root.selection(e.x, e.y));
-            root.crop(Qt.rect(Math.min(start.x, e.x), Math.min(start.y, e.y), Math.abs(e.x - start.x), Math.abs(e.y - start.y)));
+            if (root.mode === "Window") root.chosen = root.selection(e.x, e.y);
+            if (root.mode !== "Area") return;
+            const r = Qt.rect(Math.min(start.x, e.x), Math.min(start.y, e.y), Math.abs(e.x - start.x), Math.abs(e.y - start.y));
+            if (r.width > 2 && r.height > 2) root.chosen = r;
         }
     }
 
@@ -86,6 +99,18 @@ Item {
                     open: root.mode === modelData
                     Label { id: name; anchors.centerIn: parent; text: parent.modelData; color: parent.open ? Theme.accent : Theme.fg }
                     onPressed: root.mode = modelData
+                }
+            }
+            Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: Theme.lineStrong }
+            Repeater {
+                model: ["Copy", "Save"]
+                Press {
+                    required property string modelData
+                    width: act.implicitWidth + 24; height: 32
+                    enabled: root.ready
+                    opacity: root.ready ? 1 : 0.4
+                    Label { id: act; anchors.centerIn: parent; text: parent.modelData }
+                    onPressed: root.crop(modelData.toLowerCase())
                 }
             }
             Press { width: 32; height: 32; onPressed: root.cancel(); Ic { anchors.centerIn: parent; name: "x" } }

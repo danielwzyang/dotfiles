@@ -19,6 +19,7 @@ Rectangle {
     signal appPressed(string id)
     signal appClosed(string id)
     signal appMenu(string id, real x)
+    signal desktop()
 
     height: Theme.bar
     color: Theme.bg
@@ -101,5 +102,12 @@ Rectangle {
                 Label { anchors.right: parent.right; text: Qt.formatDate(root.now, "MM/dd/yyyy"); color: Theme.subtle; font { pixelSize: Theme.small; features: ({ "tnum": 1 }) } }
             }
         }
+    }
+
+    // the last bit of the bar shows the desktop, like on windows
+    MouseArea {
+        anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+        width: 8
+        onClicked: root.desktop()
     }
 }

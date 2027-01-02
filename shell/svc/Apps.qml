@@ -63,6 +63,7 @@ Singleton {
     function show(w) { if (isAway(w)) tell(w, "show"); else w.activate(); }
     function minimize(id) { windowsOf(id).filter(w => !isAway(w)).forEach(w => tell(w, "minimize")); }
     function tell(w, what) { Quickshell.execDetached(["hyprctl", "eval", `window_press("0x${w.HyprlandToplevel.address}", "${what}")`]); }
+    function desktop() { Quickshell.execDetached(["hyprctl", "eval", "desktop_press()"]); }
     function launch(id) { entry(id)?.execute(); }
     function isPinned(id) { return pinned.some(p => (entry(p)?.id ?? p) === id); }
     // the same list gnome keeps, so both desktops show the same apps

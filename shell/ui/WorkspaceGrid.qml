@@ -29,6 +29,29 @@ Rectangle {
         e.accepted = true;
     }
 
+    // every window next to each other and as big as fits, whatever covers what on the real screen
+    function spread(list, width, height) {
+        const gap = 12, n = list.length;
+        let best = [], most = -1;
+        for (let columns = 1; columns <= n; columns++) {
+            const rows = Math.ceil(n / columns);
+            const w = (width - gap * (columns - 1)) / columns, h = (height - gap * (rows - 1)) / rows;
+            if (w <= 0 || h <= 0) continue;
+            let area = 0;
+            const places = list.map((c, i) => {
+                const real = Qt.size(c.width || root.width, c.height || root.height);
+                const scale = Math.min(1, w / real.width, h / real.height);
+                const row = Math.floor(i / columns), inRow = row < rows - 1 ? columns : n - columns * (rows - 1);
+                const left = (width - inRow * w - (inRow - 1) * gap) / 2;
+                const size = Qt.size(real.width * scale, real.height * scale);
+                area += size.width * size.height;
+                return Qt.rect(left + i % columns * (w + gap) + (w - size.width) / 2, row * (h + gap) + (h - size.height) / 2, size.width, size.height);
+            });
+            if (area > most) { most = area; best = places; }
+        }
+        return best;
+    }
+
     component Picture: Rectangle {
         id: picture
         property var entry
@@ -38,12 +61,12 @@ Rectangle {
         Loader {
             anchors.fill: parent
             property var entry: picture.entry
-            sourceComponent: entry && !entry.away ? root.preview : null
+            sourceComponent: entry ? root.preview : null
         }
         Image {
             anchors.centerIn: parent
             width: Math.min(28, parent.width, parent.height); height: width
-            source: picture.entry && (picture.entry.away || !root.preview) ? picture.entry.image ?? "" : ""
+            source: picture.entry && !root.preview ? picture.entry.image ?? "" : ""
         }
     }
 
@@ -54,10 +77,9 @@ Rectangle {
             id: box
             required property int index
             readonly property int n: index + 1
-            readonly property real ratio: Math.min((width - 8) / root.width, (height - 8) / root.height)
-            readonly property var entries: root.windows.filter(c => c.n === n).sort((a, b) => Number(!!a.away) - Number(!!b.away))
-            readonly property var icons: entries.filter(c => c.away)
-            readonly property real step: Math.min(40, (width - 24) / Math.max(1, icons.length))
+            // in an order that stays the same: left to right, minimized ones last
+            readonly property var entries: root.windows.filter(c => c.n === n).sort((a, b) => !!a.away - !!b.away || (a.x ?? 0) - (b.x ?? 0) || String(a.address).localeCompare(String(b.address)))
+            readonly property var places: root.spread(entries, area.width, area.height)
             x: 12 + index % 2 * (width + 12)
             y: 12 + Math.floor(index / 2) * (height + 12)
             width: (root.width - 36) / 2; height: (root.height - 36) / 2
@@ -67,8 +89,8 @@ Rectangle {
             MouseArea { anchors.fill: parent; onClicked: root.go(box.n, null) }
 
             Item {
-                anchors { fill: parent; margins: 4 }
-                clip: true
+                id: area
+                anchors { fill: parent; margins: 12; topMargin: 46 } // under the number
                 Repeater {
                     model: box.entries
                     Picture {
@@ -76,12 +98,10 @@ Rectangle {
                         required property var modelData
                         required property int index
                         entry: modelData
-                        z: entry.away ? 1 : 0
-                        opacity: root.dragItem === tile ? 0 : 1
-                        width: entry.away ? Math.max(1, box.step - 2) : entry.width * box.ratio
-                        height: entry.away ? 36 : entry.height * box.ratio
-                        x: entry.away ? 8 + (index - box.entries.length + box.icons.length) * box.step : (parent.width - root.width * box.ratio) / 2 + entry.x * box.ratio
-                        y: entry.away ? parent.height - 44 : (parent.height - root.height * box.ratio) / 2 + entry.y * box.ratio
+                        readonly property rect place: box.places[index] ?? Qt.rect(0, 0, 0, 0)
+                        opacity: root.dragItem === tile ? 0 : entry.away ? 0.6 : 1
+                        x: place.x; y: place.y
+                        width: place.width; height: place.height
                         border { width: mouse.containsMouse ? 1 : 0; color: Theme.accent }
                         MouseArea {
                             id: mouse

@@ -49,13 +49,13 @@ Scope {
         function open(): string { return root.windows.map(w => w.title).join("\n"); }
     }
 
-    // a quick alt+tab switches without showing anything
+    // a quick alt+tab switches without showing anything. by then the window is already there, only see-through
     property bool shown: false
     onWindowsChanged: windows.length ? wait.restart() : (wait.stop(), shown = false)
-    Timer { id: wait; interval: 120; onTriggered: root.shown = true }
+    Timer { id: wait; interval: 40; onTriggered: root.shown = true }
 
     PanelWindow {
-        visible: root.shown
+        visible: root.windows.length > 0
         anchors { left: true; right: true; top: true; bottom: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
@@ -67,7 +67,8 @@ Scope {
         SwitchCard {
             anchors.centerIn: parent
             current: root.current
-            windows: root.shown ? root.windows.map(w => ({ w, title: w?.title ?? "", image: w ? Apps.image(Apps.idOf(w)) : "" })) : []
+            opacity: root.shown ? 1 : 0
+            windows: root.windows.map(w => ({ w, title: w?.title ?? "", image: w ? Apps.image(Apps.idOf(w)) : "" }))
             onPick: index => { root.current = index; root.finish(); }
             preview: Component {
                 Item {

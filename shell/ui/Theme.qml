@@ -34,4 +34,5 @@ QtObject {
     readonly property int bar: 48
     readonly property int row: 36
     readonly property int fast: 120
+    readonly property int slow: 180
 }

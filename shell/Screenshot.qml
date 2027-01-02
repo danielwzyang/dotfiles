@@ -64,7 +64,7 @@ Scope {
                 picture: root.file ? "file://" + root.file : ""
                 windows: root.windows
                 onCancel: root.finish("cancel")
-                onTake: crop => root.finish(crop)
+                onTake: (what, crop) => root.finish(what + " " + crop)
             }
         }
     }

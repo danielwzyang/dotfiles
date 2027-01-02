@@ -14,6 +14,14 @@ save() {
     wl-copy --type image/png < "$out"
 }
 
+copy() {
+    if [ "$2" = screen ]; then
+        wl-copy --type image/png < "$1"
+    else
+        magick "$1" -crop "$2" +repage png:- | wl-copy --type image/png
+    fi
+}
+
 # keep cleanup in the reader: even if the shell dies its pipe closes
 exec 3<&0
 (
@@ -27,6 +35,10 @@ exec 3<&0
     printf '%s\n' "$file"
     hyprctl -j clients | tr -d '\n'
     printf '\n'
-    if read -r crop <&3 && [ "$crop" != cancel ]; then save "$file" "$crop"; fi
+    read -r what crop <&3 || exit 0
+    case "$what" in
+        copy) copy "$file" "$crop" ;;
+        save) save "$file" "$crop" ;;
+    esac
 ) &
 wait "$!"

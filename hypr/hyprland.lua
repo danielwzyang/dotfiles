@@ -51,11 +51,12 @@ hl.animation({ leaf = "global", enabled = true, speed = 1.5, bezier = "out" })
 hl.animation({ leaf = "windowsIn", enabled = true, speed = 1.5, bezier = "out", style = "popin 97%" })
 hl.animation({ leaf = "windowsOut", enabled = true, speed = 1, bezier = "out", style = "popin 97%" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 1.5, bezier = "out", style = "fade" })
+hl.animation({ leaf = "layers", enabled = true, speed = 1.5, bezier = "out", style = "fade" })
 
--- menus show at once, and settings is a normal small window
+-- menus fade, but not the bar and what has to be there at once. settings is a normal small window
 hl.layer_rule({
-    name = "panels-no-anim",
-    match = { namespace = "^(noctalia|rice)-.+$" },
+    name = "no-anim",
+    match = { namespace = "^(noctalia-.+|rice-(bar|overview|screenshot|switch))$" },
     no_anim = true,
 })
 hl.window_rule({
