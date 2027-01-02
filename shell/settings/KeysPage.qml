@@ -7,7 +7,10 @@ import "../ui"
 import "../svc"
 
 Column {
+    id: root
     spacing: 20
+    property string mods: "SUPER"
+    property string why
     Group {
         Option {
             title: "Caps Lock key"
@@ -17,6 +20,31 @@ Column {
             title: "Holding a key"
             note: "How soon and how fast it repeats"
             Choice { options: [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]]; value: Desk.values.hold; onPicked: to => Desk.set("hold", to) }
+        }
+    }
+    Group {
+        title: "Your own"
+        Repeater {
+            model: Own.mine
+            Option {
+                required property var modelData
+                title: Apps.entry(modelData[1])?.name ?? modelData[1]
+                note: modelData[0].replace("SUPER", "Super").replace("SHIFT", "Shift").replace("CTRL", "Ctrl").replace("ALT", "Alt").replace(/ \+/g, "")
+                Button { text: "Remove"; onPressed: Own.remove(parent.parent.modelData[0]) }
+            }
+        }
+        Option {
+            title: "Open an app"
+            note: root.why || "Pick the keys, then the app"
+            Choice { options: [["SUPER", "Super"], ["SUPER + SHIFT", "Super Shift"], ["CTRL + ALT", "Ctrl Alt"]]; value: root.mods; onPicked: to => { root.mods = to; root.why = ""; } }
+            Field { id: key; anchors.verticalCenter: parent.verticalCenter; width: 44; hint: "B"; wrong: !!root.why; onEdited: { text = text.slice(-1).toUpperCase(); root.why = text ? Own.why(root.mods, text) : ""; } }
+        }
+        Drop {
+            title: "App"
+            empty: "Choose"
+            search: true
+            options: Apps.apps.map(e => [e.id, e.name, Apps.image(e.id)])
+            onPicked: to => { root.why = Own.why(root.mods, key.text); if (root.why) return; Own.add(root.mods, key.text, to); key.text = ""; }
         }
     }
     Repeater {

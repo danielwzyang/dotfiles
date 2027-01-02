@@ -7,7 +7,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    property var values: ({ scale: "2", hz: "120", mirror: "0", speed: "0", natural: "1", tap: "1", mspeed: "0", maccel: "0", mscroll: "1", mnatural: "0", mleft: "0", caps: "escape", hold: "normal", pointer: "24", text: "1", still: "0" })
+    property var values: ({ scale: "2", hz: "120", mirror: "0", speed: "0", natural: "1", tap: "1", mspeed: "0", maccel: "0", mscroll: "1", mnatural: "0", mleft: "0", caps: "escape", hold: "normal", pointer: "24", text: "1", still: "0", ttouch: "1", typing: "1", tscroll: "1", corner: "0", paste: "1", turn: "0", side: "right" })
 
     function set(key, to) {
         values = Object.assign({}, values, { [key]: String(to) });

@@ -6,13 +6,16 @@ import "../svc"
 // the pictures you have, for the display page
 Group {
     id: root
-    property var all: []
+    property var found: []
+    readonly property var all: !found.length ? [] : ["", ...(Prefs.wallpaper && !found.includes(Prefs.wallpaper) ? [Prefs.wallpaper] : []), ...found.slice(1)]
     title: "Wallpaper"
     Paper { id: paper; visible: false; width: 0; height: 0 }
-    Component.onCompleted: Run.script("system", ["pictures"], said => {
-        const got = said.split("\n").filter(Boolean);
-        all = ["", ...(Prefs.wallpaper && !got.includes(Prefs.wallpaper) ? [Prefs.wallpaper] : []), ...got];
-    })
+    Component.onCompleted: Run.script("system", ["pictures"], said => found = ["", ...said.split("\n").filter(Boolean)])
+    Option {
+        title: "From your Pictures and Downloads"
+        note: "Or any other picture, also with a right click in Files"
+        Button { text: "Choose a picture"; onPressed: Run.go(["python3", Quickshell.shellPath("svc/pick.py"), "Choose a wallpaper"], got => { if (got.trim()) Prefs.useWallpaper(got.trim()); }) }
+    }
     Item {
         width: parent.width; height: Math.min(grid.contentHeight, 292) + 4
         GridView {
@@ -39,5 +42,4 @@ Group {
         }
         Scroll { of: grid }
     }
-    Label { visible: root.all.length > 0; leftPadding: 10; height: 32; text: "From your Pictures and Downloads folders"; color: Theme.subtle; font.pixelSize: Theme.small }
 }

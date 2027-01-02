@@ -13,7 +13,8 @@ Singleton {
     PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource, ...root.playing] }
     readonly property var speaker: Pipewire.defaultAudioSink?.audio ?? null
     readonly property var mic: Pipewire.defaultAudioSource?.audio ?? null
-    readonly property real volume: Math.min(1, speaker?.volume ?? 0)
+    readonly property real volume: Math.min(1, (speaker?.volume ?? 0) / loudest)
+    readonly property real loudest: Prefs.loud ? 1.5 : 1 // 100 is louder then
     readonly property bool muted: speaker?.muted ?? false
     readonly property var outputs: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio && (!/hdmi|displayport/i.test(n.description + n.name) || n === Pipewire.defaultAudioSink || Quickshell.screens.length > 1))
     // headphones that connect get the sound
@@ -35,7 +36,7 @@ Singleton {
     }
     readonly property string soundIcon: muted ? "volume-x" : volume === 0 ? "volume-0" : volume < .5 ? "volume-1" : "volume-2"
 
-    function setVolume(to) { if (speaker) { speaker.muted = false; speaker.volume = to; } }
+    function setVolume(to) { if (speaker) { speaker.muted = false; speaker.volume = to * loudest; } }
     function toggleMute() { if (speaker) speaker.muted = !speaker.muted; }
 
     signal level(string icon, real value)

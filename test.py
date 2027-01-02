@@ -370,6 +370,8 @@ def power():
     shell.nap(True)
     check("sleeps when nobody is there", until(shell.napped, 4))
     shell.nap(False)
+    check("the power button is ours", "pashell" in say("systemd-inhibit", "--list"))
+    check("files can set the wallpaper", "org.freedesktop.portal.Wallpaper" in say("busctl", "--user", "introspect", "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop"))
     check("usb sticks are looked for", shell.drives()["known"] and say("pgrep", "-f", "udisksctl monitor"), shell.drives())
     there = subprocess.run(["systemctl", "cat", "v2raya.service"], capture_output=True).returncode == 0
     shell.menu("quick")

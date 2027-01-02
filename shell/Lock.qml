@@ -29,7 +29,12 @@ Scope {
     GlobalShortcut { name: "lock"; description: "Lock"; onPressed: root.lock() }
     IpcHandler { target: "lock"; function lock(): void { root.lock(); } function locked(): bool { return session.secure; } }
     Connections { target: Sys; function onLockAsked() { root.lock(); } }
-    IdleMonitor { timeout: 600; onIsIdleChanged: if (isIdle) root.lock() }
+    // made again for another time, quickshell loses track of one whose time changes
+    Variants { model: Prefs.lockAfter ? [Prefs.lockAfter * 60] : []; IdleMonitor { required property var modelData; timeout: modelData; onIsIdleChanged: if (isIdle) root.lock() } }
+    Variants {
+        model: Prefs.lockAfter ? [Prefs.lockAfter * 60 + 30] : []
+        IdleMonitor { required property var modelData; timeout: modelData; onIsIdleChanged: Sys.noctalia([isIdle ? "dpms-off" : "dpms-on"]) }
+    }
 
     FileView {
         id: mark
@@ -61,6 +66,7 @@ Scope {
                 checking: root.checking
                 wrong: root.wrong
                 text: root.typed
+                picture: Me.picture
                 battery: Sys.hasBattery ? Math.round(Sys.charge * 100) + "%" : ""
                 batteryIcon: Sys.batteryIcon
                 onTyped: text => { root.typed = text; if (text) root.wrong = ""; }

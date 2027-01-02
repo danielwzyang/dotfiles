@@ -52,6 +52,15 @@ Singleton {
     }
     function leave(name) { opened = ""; run(["nmcli", "connection", "down", "id", name]); }
     function forget(name) { opened = "";  run(["nmcli", "connection", "delete", "id", name]); }
+    // both radios. coming back leaves bluetooth how it was
+    readonly property bool plane: !on && !Sys.bluetooth
+    property bool hadBlue: true
+    function setPlane(to) {
+        if (to) hadBlue = Sys.bluetooth;
+        on = !to;
+        run(["nmcli", "radio", "all", to ? "off" : "on"]);
+        if (Sys.adapter) Sys.adapter.enabled = !to && hadBlue;
+    }
     function openSignIn() { Quickshell.execDetached(["xdg-open", "http://detectportal.firefox.com/canonical.html"]); }
     function recheck() { misses = 0; check.running = true; } // after a vpn change
     function run(command) { act.running = false; act.command = command; act.running = true; }

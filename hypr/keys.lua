@@ -116,4 +116,25 @@ hl.bind("XF86MonBrightnessDown", shell("brightness-down"), held)
 for key, what in pairs({ Play = "toggle", Pause = "toggle", Next = "next", Prev = "previous" }) do
     hl.bind("XF86Audio" .. key, shell("media-" .. what), { locked = true })
 end
+hl.bind("XF86PowerOff", shell("power-button"), { locked = true })
 hl.bind("switch:on:Lid Switch", shell("lock"), { locked = true })
+
+-- the ones you made in settings, KEYS TAB APP on every line. settings calls `own_keys()` after writing them
+local own = {}
+function own_keys()
+    for _, bind in ipairs(own) do bind:remove() end
+    own = {}
+    local f = io.open(os.getenv("HOME") .. "/.local/state/rice-keys")
+    if not f then return end
+    for line in f:lines() do
+        local keys, app = line:match("^([%u +]+ %+ [%u%d])\t([%w%._%-]+)$")
+        if keys then
+            own[#own + 1] = hl.bind(keys, function()
+                alone = false
+                hl.dispatch(hl.dsp.exec_cmd("gtk-launch '" .. app .. "'"))
+            end)
+        end
+    end
+    f:close()
+end
+own_keys()

@@ -18,12 +18,24 @@ Column {
         }
         Option { title: "Natural scrolling"; note: "The page follows the wheel, like on a phone"; Flip { key: "mnatural" } }
         Option { title: "Left-handed"; note: "Swaps the left and right button"; Flip { key: "mleft" } }
+        Option { title: "Middle click pastes"; note: "What you selected last, like most linux apps do"; Flip { key: "paste" } }
     }
     Group {
         title: "Touchpad"
+        Option { title: "Touchpad"; note: "Off, only a mouse works"; Flip { key: "ttouch" } }
         Speed { key: "speed" }
         Option { title: "Natural scrolling"; note: "The page follows your fingers"; Flip { key: "natural" } }
         Option { title: "Tap to click"; note: "Two fingers is a right click"; Flip { key: "tap" } }
+        Option {
+            title: "Scroll speed"
+            Choice { options: [["0.5", "Slow"], ["1", "Normal"], ["2", "Fast"]]; value: Desk.values.tscroll; onPicked: to => Desk.set("tscroll", to) }
+        }
+        Option {
+            title: "Right click"
+            note: "When you press it down"
+            Choice { options: [["0", "Two fingers"], ["1", "Right corner"]]; value: Desk.values.corner; onPicked: to => Desk.set("corner", to) }
+        }
+        Option { title: "Off while you type"; note: "So your palm doesn't move the mouse"; Flip { key: "typing" } }
     }
 
     component Flip: Toggle { property string key; on: Desk.values[key] === "1"; onPressed: Desk.set(key, on ? "0" : "1") }

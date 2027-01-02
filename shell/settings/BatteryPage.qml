@@ -21,8 +21,29 @@ Column {
             }
         }
         Option { visible: Sys.canCare; title: "Stop charging at 80%"; note: "Keeps the battery good for longer"; Toggle { on: Sys.care; onPressed: Sys.setCare(!Sys.care) } }
-        Option { title: "Lock the screen"; note: "After 10 minutes, and when you close the lid"; Button { text: "Lock now"; onPressed: Sys.power("lock") } }
-        Option { visible: Sys.hasBattery; title: "Sleep"; note: "After 15 minutes on battery, unless something plays or \"Stay awake\" is on"; Button { text: "Sleep now"; onPressed: Sys.power("suspend") } }
+        Option { visible: Sys.hasBattery; title: "Saver when it's low"; note: "Under 20%, until you plug it in"; Toggle { on: Prefs.saver; onPressed: Prefs.saver = !on } }
+    }
+    Group {
+        title: "When you're away"
+        Option {
+            title: "Lock the screen"
+            note: "Then it turns off. Closing the lid locks too"
+            Choice { options: [[5, "5 min"], [10, "10 min"], [30, "30 min"], [0, "Never"]]; value: Prefs.lockAfter; onPicked: to => Prefs.lockAfter = to }
+        }
+        Option {
+            visible: Sys.hasBattery
+            title: "Sleep on battery"
+            note: "Not while something plays"
+            Choice { options: [[15, "15 min"], [30, "30 min"], [60, "1 h"], [0, "Never"]]; value: Prefs.sleepAfter; onPicked: to => Prefs.sleepAfter = to }
+        }
+        Option {
+            title: "Sleep plugged in"
+            Choice { options: [[30, "30 min"], [60, "1 h"], [120, "2 h"], [0, "Never"]]; value: Prefs.sleepPlugged; onPicked: to => Prefs.sleepPlugged = to }
+        }
+        Option {
+            title: "Power button"
+            Choice { options: [["suspend", "Sleep"], ["lock", "Lock"], ["poweroff", "Shut down"], ["", "Nothing"]]; value: Prefs.button; onPicked: to => Prefs.button = to }
+        }
     }
     Group {
         visible: Power.points.length > 1

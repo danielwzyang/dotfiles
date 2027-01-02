@@ -6,7 +6,7 @@ dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 sudo dnf copr enable -y sdegler/hyprland # fedora dropped hyprland from its own repos
 sudo dnf install -y hyprland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk noctalia vercel-geist-fonts \
-    quickshell qt6-qtsvg udisks2 brightnessctl grim wl-clipboard cliphist ImageMagick
+    quickshell qt6-qtsvg udisks2 brightnessctl grim wl-clipboard cliphist ImageMagick python3-gobject gtk3
 sudo dnf install -y wf-recorder wtype tesseract tesseract-langpack-chi_sim google-noto-color-emoji-fonts || echo "something for recording, emoji or reading text is missing"
 sudo dnf install -y --allowerasing openh264 || echo "no openh264, recordings use another format" # fedora comes with an empty stand-in
 sudo dnf install -y cups cups-client cups-ipptool NetworkManager-openvpn || echo "something for printers or vpns is missing"
@@ -34,10 +34,14 @@ if [ ! -e /usr/lib/systemd/user/hyprland-session.target ]; then
     cp "$dir/hypr/session/hyprland-session.target" ~/.config/systemd/user/
     systemctl --user daemon-reload
 fi
-if [ ! -e /usr/share/xdg-desktop-portal/hyprland-portals.conf ]; then
-    mkdir -p ~/.config/xdg-desktop-portal
-    printf '[preferred]\ndefault=hyprland;gtk\n' > ~/.config/xdg-desktop-portal/hyprland-portals.conf
-fi
+# "set as background" in files and other apps: nobody answers that outside gnome, so ../shell/svc/portal.py does
+printf '[portal]\nDBusName=org.freedesktop.impl.portal.desktop.rice\nInterfaces=org.freedesktop.impl.portal.Wallpaper\nUseIn=Hyprland\n' \
+    | sudo tee /usr/share/xdg-desktop-portal/portals/rice.portal >/dev/null
+mkdir -p ~/.local/share/dbus-1/services ~/.config/xdg-desktop-portal
+printf '[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.rice\nExec=/usr/bin/python3 %s/shell/svc/portal.py\n' "$dir" > ~/.local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.rice.service
+printf '[preferred]\ndefault=hyprland;gtk\norg.freedesktop.impl.portal.Wallpaper=rice\n' > ~/.config/xdg-desktop-portal/hyprland-portals.conf
+busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig >/dev/null || true
+systemctl --user try-restart xdg-desktop-portal.service || true
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then systemctl --user start hyprland-session.target; fi
 
 # the vpn switch in the menu turns v2raya on and off without asking for the password. only that one service, and only
@@ -84,9 +88,9 @@ css=~/.config/gtk-4.0/gtk.css
 if { [ -e "$css" ] || [ -L "$css" ]; } && [ "$(readlink "$css")" != "$dir/gtk/gtk.css" ]; then mv "$css" "$css.before"; fi
 ln -sfn "$dir/gtk/gtk.css" "$css"
 
-# as warm as in gnome
+# as warm as in gnome, settings changes it from there
 warm="$(gsettings get org.gnome.settings-daemon.plugins.color night-light-temperature 2>/dev/null | grep -oE '[0-9]+$' || true)"
-if [ -n "$warm" ]; then printf '[nightlight]\ntemperature_night = %s\n' "$warm" > ~/.config/noctalia/night.toml; fi
+if [ -n "$warm" ] && [ ! -e ~/.config/noctalia/night.toml ]; then printf '[nightlight]\ntemperature_night = %s\n' "$warm" > ~/.config/noctalia/night.toml; fi
 
 # same font as the bar and menus
 gsettings set org.gnome.desktop.interface font-name 'Geist 11'

@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import "ui"
 import "svc"
 
@@ -18,6 +19,8 @@ Column {
             id: item
             required property string modelData
             readonly property var network: Net.networks.find(n => n.name === modelData) ?? ({})
+            property var at: [] // its address and the router's
+            property string word
             width: parent.width
 
             Row36 {
@@ -32,10 +35,13 @@ Column {
             }
             Fold {
                 shown: Net.opened === item.modelData
+                onShownChanged: if (shown && root.all) { item.word = ""; Run.script("net", ["details", item.modelData], got => item.at = got.trim().split("\n")); }
+                Label { visible: root.all && !!item.at[0]; leftPadding: 36; height: 24; text: "This laptop is " + item.at[0] + (item.at[1] ? ", the router " + item.at[1] : ""); color: Theme.subtle; font.pixelSize: Theme.small }
                 Row {
                     x: 36; height: 44; spacing: 6
                     Button { anchors.verticalCenter: parent.verticalCenter; text: "Disconnect"; onPressed: Net.leave(item.modelData) }
                     Button { anchors.verticalCenter: parent.verticalCenter; text: "Forget"; onPressed: Net.forget(item.modelData) }
+                    Button { visible: root.all && !!item.network.secure && !item.network.school; anchors.verticalCenter: parent.verticalCenter; text: item.word || "Show password"; onPressed: if (item.word) { Quickshell.execDetached(["wl-copy", item.word]); Note.say("Password copied"); } else Run.script("net", ["password", item.modelData], got => item.word = got.trim() || "Couldn't read it") }
                 }
             }
             Fold {

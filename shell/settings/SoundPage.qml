@@ -11,6 +11,12 @@ Column {
     Group {
         title: "Output"
         Slide { icon: Sys.soundIcon; value: Sys.muted ? 0 : Sys.volume; onMoved: to => Sys.setVolume(to); onIconPressed: Sys.toggleMute() }
+        Option {
+            title: "Louder"
+            note: "Goes half as far again, for quiet videos. Can crackle"
+            Button { text: "Try it"; onPressed: Quickshell.execDetached(["sh", "-c", "for side in left right; do pw-play /usr/share/sounds/freedesktop/stereo/audio-channel-front-$side.oga; done"]) }
+            Toggle { anchors.verticalCenter: parent.verticalCenter; on: Prefs.loud; onPressed: Prefs.loud = !on }
+        }
         Repeater {
             model: Sys.outputs
             Row36 {

@@ -5,12 +5,12 @@ import "../svc"
 
 Column {
     id: root
-    property var mine: ({})
+    readonly property var mine: Me.it
     property var languages: []
     property string said: ""
     property bool well: false
     spacing: 20
-    function refresh() { Run.script("system", ["account"], got => mine = Run.table(got)); }
+    function refresh() { Me.refresh(); }
     Component.onCompleted: {
         refresh();
         Run.script("system", ["languages"], got => languages = got.split("\n").filter(Boolean).map(l => {
@@ -30,12 +30,21 @@ Column {
     }
     Group {
         Option {
+            height: 84
+            title: "Picture"
+            note: Me.wrong || "On the lock screen and where you log in"
+            Button { anchors.verticalCenter: parent.verticalCenter; visible: !!Me.picture; text: "Remove"; onPressed: Me.put("") }
+            Button { anchors.verticalCenter: parent.verticalCenter; text: Me.picture ? "Change" : "Choose"; onPressed: Me.choose() }
+            Face { size: 60; picture: Me.picture; name: root.mine.name || root.mine.user || "" }
+        }
+        Option {
             title: "Name"
             note: "Your user is " + (root.mine.user ?? "")
             Field { id: name; text: root.mine.name ?? ""; onAccepted: Run.script("system", ["set-name", text], () => root.refresh()) }
             Button { visible: name.text !== (root.mine.name ?? "") && !!name.text; text: "Save"; onPressed: name.accepted() }
         }
         Drop { title: "Language"; note: "Changes after you log out and in"; search: true; options: root.languages; value: root.mine.language ?? ""; onPicked: to => Run.script("system", ["set-language", to], () => root.refresh()) }
+        Option { title: "Log in by itself"; note: "No password when the laptop starts, so anyone can get in"; Toggle { on: root.mine.auto === "true"; onPressed: Run.script("system", ["set-auto", on ? "false" : "true"], () => root.refresh()) } }
     }
     Group {
         title: "Change your password"

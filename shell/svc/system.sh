@@ -9,10 +9,35 @@ zones) timedatectl list-timezones ;;
 account)
     say name "$(account RealName)"; say user "$USER"
     lang="$(account Language)"; say language "${lang:-$LANG}"
+    icon="$(account IconFile)"; if [ -r "$icon" ]; then say picture "$icon"; fi
+    say auto "$(account AutomaticLogin | sed 's/^b //')"
     ;;
 languages) localectl list-locales | grep -i utf ;;
 set-name) busctl --system call org.freedesktop.Accounts "$me" org.freedesktop.Accounts.User SetRealName s "$2" ;;
 set-language) busctl --system call org.freedesktop.Accounts "$me" org.freedesktop.Accounts.User SetLanguage s "$2" ;;
+set-picture) # PICTURE, or nothing to take it away
+    made=""
+    if [ -n "$2" ]; then
+        made=~/.cache/pashell/me.png; mkdir -p "$(dirname "$made")"
+        magick "$2[0]" -auto-orient -resize 512x512^ -gravity center -extent 512x512 -strip "$made" || exit 1
+        chmod 644 "$made"
+    fi
+    busctl --system call org.freedesktop.Accounts "$me" org.freedesktop.Accounts.User SetIconFile s "$made"
+    ;;
+set-auto) busctl --system --timeout=120 call org.freedesktop.Accounts "$me" org.freedesktop.Accounts.User SetAutomaticLogin b "$2" ;; # asks for the password
+trash) gio trash --list 2>/dev/null | wc -l ;;
+wallpaper) # a kind the shell can't read becomes a jpg of ours, prints which one to use
+    case "${2,,}" in
+    *.jpg | *.jpeg | *.png | *.webp) [ -r "$2" ] && echo "$2" ;;
+    *) made=~/.local/share/pashell/wallpaper-$(date +%s).jpg; mkdir -p "$(dirname "$made")"
+        rm -f ~/.local/share/pashell/wallpaper-*.jpg; magick "$2[0]" -auto-orient -resize '3840x3840>' -quality 92 "$made" && echo "$made" ;;
+    esac
+    ;;
+warmth) # 2500 to 6000, for eye comfort. noctalia reads it again by itself
+    f=~/.config/noctalia/night.toml
+    if [ -n "$2" ]; then printf '[nightlight]\ntemperature_night = %d\n' "$2" > "$f"; noctalia msg config-reload >/dev/null; fi
+    sed -n 's/^temperature_night = //p' "$f" 2>/dev/null
+    ;;
 password) LC_ALL=C timeout 20 passwd >/dev/null 2>&1 ;; # old, new and new again through stdin
 about)
     . /etc/os-release
