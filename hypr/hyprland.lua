@@ -45,12 +45,12 @@ hl.config({
     xwayland = { force_zero_scaling = true },
 })
 
--- short and quiet, nothing slides or bounces
+-- short and quiet, nothing bounces
 hl.curve("out", { type = "bezier", points = { { 0.2, 0 }, { 0, 1 } } })
 hl.animation({ leaf = "global", enabled = true, speed = 1.5, bezier = "out" })
-hl.animation({ leaf = "windowsIn", enabled = true, speed = 1.5, bezier = "out", style = "popin 97%" })
+hl.animation({ leaf = "windowsIn", enabled = true, speed = 1.8, bezier = "out", style = "popin 95%" })
 hl.animation({ leaf = "windowsOut", enabled = true, speed = 1, bezier = "out", style = "popin 97%" })
-hl.animation({ leaf = "workspaces", enabled = true, speed = 1.5, bezier = "out", style = "fade" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 2.2, bezier = "out", style = "slide" })
 hl.animation({ leaf = "layers", enabled = true, speed = 1.5, bezier = "out", style = "fade" })
 
 -- menus fade, but not the bar and what has to be there at once. settings is a normal small window

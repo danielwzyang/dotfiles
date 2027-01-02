@@ -8,6 +8,7 @@ Rectangle {
     property bool open: false
     property bool hoverable: true
     readonly property alias hovered: mouse.containsMouse
+    readonly property alias down: mouse.pressed
     signal pressed()
     signal middlePressed()
     signal rightPressed()

@@ -76,7 +76,7 @@ Singleton {
     // settings and actions, found by name next to the apps
     readonly property var extras: [
         ["page:wifi", "wifi", "Wifi", "internet network"], ["page:bluetooth", "bluetooth", "Bluetooth", "headphones mouse"],
-        ["page:sound", "volume-2", "Sound", "volume microphone speaker output"], ["page:display", "sun", "Display", "brightness night light scale size refresh hz resolution screen"],
+        ["page:sound", "volume-2", "Sound", "volume microphone speaker output"], ["page:display", "sun", "Display", "brightness night light eye comfort blue warm scale size refresh hz resolution screen"],
         ["page:battery", "battery-5", "Battery", "power saver charge"], ["page:touchpad", "mouse-pointer-2", "Touchpad", "mouse scroll speed pointer"],
         ["page:keys", "keyboard", "Shortcuts", "keys keyboard"], ["page:wifi", "settings", "Settings", "preferences"],
         ["do:clipboard", "clipboard", "Clipboard history", "copy paste"], ["do:screenshot", "camera", "Screenshot", "capture snip"],

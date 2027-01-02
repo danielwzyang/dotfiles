@@ -125,7 +125,7 @@ ShellRoot {
                 // comes up a little, hyprland fades it in and out
                 transform: Translate { id: lift }
                 onLoaded: rise.restart()
-                NumberAnimation { id: rise; target: lift; property: "y"; from: 12; to: 0; duration: Theme.slow; easing.type: Easing.OutCubic }
+                NumberAnimation { id: rise; target: lift; property: "y"; from: 12; to: 0; duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } }
                 x: root.panel === "search" ? (place.width - width) / 2 : root.panel === "app" ? root.menuAt - width / 2 - 8 : place.width - width
             }
         }
@@ -187,7 +187,7 @@ ShellRoot {
         function sample(): void { if (!lock.locked) { grid.sample = true; root.panel = "overview"; } }
         function close(): void { root.panel = ""; }
     }
-    Overview { id: grid; visible: root.panel === "overview"; onClose: root.panel = "" }
+    Overview { id: grid; open: root.panel === "overview"; onClose: root.panel = "" }
     property bool testing: false
     GlobalShortcut { name: "clipboard"; description: "Clipboard"; onPressed: root.toggle("clipboard") }
     IpcHandler {

@@ -76,7 +76,13 @@ FloatingWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 20
             Label { text: root.pages.find(p => p[0] === root.page)[2]; font { pixelSize: 20; weight: Font.DemiBold } }
-            Loader { width: parent.width; sourceComponent: ({ wifi, bluetooth, sound, display, battery, touchpad, keys })[root.page] }
+            Loader {
+                id: body
+                width: parent.width
+                sourceComponent: ({ wifi, bluetooth, sound, display, battery, touchpad, keys })[root.page]
+                onLoaded: appear.restart()
+                NumberAnimation { id: appear; target: body; property: "opacity"; from: 0; to: 1; duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } }
+            }
         }
     }
 
@@ -201,7 +207,7 @@ FloatingWindow {
         id: display
         Group {
             Slide { icon: "sun"; value: Sys.brightness; onMoved: to => Sys.setBrightness(to) }
-            Option { title: "Night light"; note: "Warmer screen from 8 PM to 7 AM"; Toggle { on: Sys.nightLight; onPressed: Sys.toggleNightLight() } }
+            Option { title: "Eye comfort"; note: "Warmer colors with less blue light, all day"; Toggle { on: Sys.nightLight; onPressed: Sys.toggleNightLight() } }
             Option {
                 title: "Size"
                 note: "How big everything is"

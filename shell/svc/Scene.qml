@@ -4,12 +4,13 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 
-// clients is in paint order. don't reuse a position from before a move
+// clients is in paint order, and stays as it was until the new list is there
 Scope {
     id: root
 
     property var clients: []
     property bool pending: false
+    property bool ready: false
     readonly property var windows: {
         const all = ToplevelManager.toplevels.values;
         return clients.filter(c => /^0x[0-9a-f]+$/.test(c.address)).map(c => {
@@ -21,13 +22,12 @@ Scope {
     }
 
     function refresh() {
-        clients = [];
+        ready = false;
         pending = read.running || move.running;
         if (!pending) read.running = true;
     }
     function send(c, n) {
         if (move.running || c.n === n) return;
-        clients = [];
         move.command = ["hyprctl", "eval", `window_to("${c.address}", ${n})`];
         move.running = true;
     }
@@ -47,7 +47,9 @@ Scope {
         command: ["hyprctl", "-j", "clients"]
         stdout: StdioCollector {
             onStreamFinished: {
-                if (!root.pending && !move.running && text.trim()) root.clients = JSON.parse(text);
+                if (root.pending || move.running || !text.trim()) return;
+                root.clients = JSON.parse(text);
+                root.ready = true;
             }
         }
         onExited: if (root.pending && !move.running) Qt.callLater(root.refresh)

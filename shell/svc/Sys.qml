@@ -89,7 +89,7 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: { const at = /,(\d+)%,/.exec(text); if (at) root.brightness = at[1] / 100; } }
     }
 
-    // noctalia still does the warm screen, this only says if it follows its hours
+    // noctalia still does the warm screen, this only says if it is on
     property alias nightLight: kept.nightLight
     function toggleNightLight() {
         nightLight = !nightLight;

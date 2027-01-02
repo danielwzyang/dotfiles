@@ -9,13 +9,46 @@ Rectangle {
     property int current: 1
     property int picked: 1
     property var dragItem: null
+    // 0: the windows of one workspace are where they really are, 1: all of them next to each other
+    property real open: 1
+    property int zoomed: 1 // that workspace
+    property string front: "" // the window that was picked there
+    function mix(from, to) { return from + (to - from) * open; }
     signal cancel()
     signal go(int n, var entry)
     signal moveTo(var entry, int n)
     signal dismiss(var entry)
 
-    onWindowsChanged: dragItem = null
-    color: Theme.bg
+    // tiles stay the same items while windows come, go and move, a new one would flash until it has its picture
+    property var entries: ({}) // by address
+    property var spots: ({})
+    property var order: ({}) // which is in front of which
+    readonly property real boxWidth: (width - 36) / 2
+    readonly property real boxHeight: (height - 36) / 2
+    onWindowsChanged: sync()
+    onBoxWidthChanged: sync()
+    onBoxHeightChanged: sync()
+    ListModel { id: tiles }
+    function sync() {
+        const now = {}, where = {}, depth = {};
+        windows.forEach((c, i) => { const key = c.address ?? "#" + i; now[key] = c; depth[key] = i; });
+        for (let n = 1; n <= 4; n++) {
+            // in an order that stays the same: left to right, minimized ones last
+            const keys = Object.keys(now).filter(k => now[k].n === n)
+                .sort((a, b) => !!now[a].away - !!now[b].away || (now[a].x ?? 0) - (now[b].x ?? 0) || a.localeCompare(b));
+            const x = 24 + (n - 1) % 2 * (boxWidth + 12), y = 58 + Math.floor((n - 1) / 2) * (boxHeight + 12); // under the number
+            spread(keys.map(k => now[k]), boxWidth - 24, boxHeight - 58).forEach((s, i) => where[keys[i]] = Qt.rect(x + s.x, y + s.y, s.width, s.height));
+        }
+        for (let i = tiles.count - 1; i >= 0; i--) if (!now[tiles.get(i).key]) tiles.remove(i);
+        entries = now;
+        spots = where;
+        order = depth;
+        dragItem = null;
+        const old = [];
+        for (let i = 0; i < tiles.count; i++) old.push(tiles.get(i).key);
+        for (const key in now) if (!old.includes(key)) tiles.append({ key });
+    }
+    color: Qt.rgba(Theme.bg.r * open, Theme.bg.g * open, Theme.bg.b * open, 1) // from the black wallpaper
     focus: true
     Keys.onEscapePressed: cancel()
     Keys.onPressed: e => {
@@ -75,63 +108,18 @@ Rectangle {
         model: 4
         Rectangle {
             id: box
+            opacity: root.open
             required property int index
             readonly property int n: index + 1
-            // in an order that stays the same: left to right, minimized ones last
-            readonly property var entries: root.windows.filter(c => c.n === n).sort((a, b) => !!a.away - !!b.away || (a.x ?? 0) - (b.x ?? 0) || String(a.address).localeCompare(String(b.address)))
-            readonly property var places: root.spread(entries, area.width, area.height)
             x: 12 + index % 2 * (width + 12)
             y: 12 + Math.floor(index / 2) * (height + 12)
-            width: (root.width - 36) / 2; height: (root.height - 36) / 2
+            width: root.boxWidth; height: root.boxHeight
             radius: Theme.r2
             color: Theme.black
-            border { width: 2; color: box.n === root.current ? Theme.accent : box.n === root.picked ? Theme.muted : Theme.line }
-            MouseArea { anchors.fill: parent; onClicked: root.go(box.n, null) }
+            border { width: 2; color: box.n === root.current ? Theme.accent : over.containsMouse || box.n === root.picked ? Theme.muted : Theme.line }
+            Behavior on border.color { ColorAnimation { duration: Theme.fast } }
+            MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: root.go(box.n, null) }
 
-            Item {
-                id: area
-                anchors { fill: parent; margins: 12; topMargin: 46 } // under the number
-                Repeater {
-                    model: box.entries
-                    Picture {
-                        id: tile
-                        required property var modelData
-                        required property int index
-                        entry: modelData
-                        readonly property rect place: box.places[index] ?? Qt.rect(0, 0, 0, 0)
-                        opacity: root.dragItem === tile ? 0 : entry.away ? 0.6 : 1
-                        x: place.x; y: place.y
-                        width: place.width; height: place.height
-                        border { width: mouse.containsMouse ? 1 : 0; color: Theme.accent }
-                        MouseArea {
-                            id: mouse
-                            anchors.fill: parent
-                            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                            hoverEnabled: true
-                            property point start
-                            onPressed: e => start = Qt.point(e.x, e.y)
-                            onPositionChanged: e => {
-                                if (!(pressedButtons & Qt.LeftButton)) return;
-                                if (!root.dragItem && Math.abs(e.x - start.x) + Math.abs(e.y - start.y) < 5) return;
-                                const p = tile.mapToItem(root, e.x - start.x, e.y - start.y);
-                                ghost.x = p.x;
-                                ghost.y = p.y;
-                                root.dragItem = tile;
-                            }
-                            onCanceled: root.dragItem = null
-                            onReleased: e => {
-                                if (e.button === Qt.MiddleButton) return root.dismiss(tile.entry);
-                                if (!root.dragItem) return root.go(box.n, tile.entry);
-                                root.dragItem = null;
-                                for (let i = 0; i < 4; i++) {
-                                    const b = boxes.itemAt(i);
-                                    if (b.contains(tile.mapToItem(b, e.x, e.y)) && b !== box) return root.moveTo(tile.entry, b.n);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
             Rectangle {
                 x: 10; y: 10; width: 28; height: 28
                 radius: Theme.r1
@@ -140,11 +128,55 @@ Rectangle {
             }
         }
     }
-    Picture {
-        id: ghost
-        visible: !!root.dragItem
-        entry: root.dragItem?.entry ?? null
-        width: root.dragItem?.width ?? 0; height: root.dragItem?.height ?? 0
-        border { width: 2; color: Theme.accent }
+    Repeater {
+        model: tiles
+        Picture {
+            id: tile
+            required property string key
+            readonly property rect spot: root.spots[key] ?? Qt.rect(0, 0, 0, 0)
+            readonly property bool dragged: root.dragItem === tile
+            property point at // while it is dragged, and after a drop until hyprland has moved it
+            property bool still: true
+            readonly property bool real: !!entry && entry.n === root.zoomed && (!entry.away || key === root.front)
+            readonly property bool glides: still && root.open === 1
+            entry: root.entries[key] ?? null
+            z: dragged ? 3 : key === root.front ? 2 : 1 + (root.order[key] ?? 0) / 1000
+            opacity: (real ? 1 : root.open) * (!entry?.away ? 1 : real ? root.mix(1, 0.6) : 0.6)
+            x: dragged ? at.x : real ? root.mix(entry.x ?? 0, spot.x) : spot.x
+            y: dragged ? at.y : real ? root.mix(entry.y ?? 0, spot.y) : spot.y
+            width: real ? root.mix(entry.width || root.width, spot.width) : spot.width
+            height: real ? root.mix(entry.height || root.height, spot.height) : spot.height
+            border { width: dragged ? 2 : mouse.containsMouse && root.open === 1 ? 1 : 0; color: Theme.accent }
+            Behavior on x { enabled: tile.glides; NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
+            Behavior on y { enabled: tile.glides; NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
+            Behavior on width { enabled: tile.glides; NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
+            Behavior on height { enabled: tile.glides; NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
+            MouseArea {
+                id: mouse
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                hoverEnabled: true
+                property point start
+                onPressed: e => start = Qt.point(e.x, e.y)
+                onPositionChanged: e => {
+                    if (!(pressedButtons & Qt.LeftButton)) return;
+                    if (!tile.dragged && Math.abs(e.x - start.x) + Math.abs(e.y - start.y) < 5) return;
+                    tile.still = false;
+                    tile.at = tile.mapToItem(root, e.x - start.x, e.y - start.y);
+                    root.dragItem = tile;
+                }
+                onCanceled: { tile.still = true; root.dragItem = null; }
+                onReleased: e => {
+                    if (e.button === Qt.MiddleButton) return root.dismiss(tile.entry);
+                    tile.still = true;
+                    if (!tile.dragged) return root.go(tile.entry.n, tile.entry);
+                    for (let i = 0; i < 4; i++) {
+                        const b = boxes.itemAt(i);
+                        if (b.contains(tile.mapToItem(b, e.x, e.y)) && b.n !== tile.entry.n) return root.moveTo(tile.entry, b.n);
+                    }
+                    root.dragItem = null;
+                }
+            }
+        }
     }
 }

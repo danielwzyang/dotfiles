@@ -45,6 +45,7 @@ started = "noctalia msg notification-dnd-set on"
 
 [nightlight]
 enabled = true
+force = true # all day
 temperature_night = 4000
 
 [location]

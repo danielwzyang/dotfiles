@@ -27,7 +27,7 @@ Card {
         width: parent.width
         spacing: 6
         Tile { width: (parent.width - 6) / 2; icon: "bluetooth"; title: "Bluetooth"; on: root.bluetooth; onPressed: root.toggle("bluetooth") }
-        Tile { width: (parent.width - 6) / 2; icon: "moon"; title: "Night light"; on: root.nightLight; onPressed: root.toggle("nightlight") }
+        Tile { width: (parent.width - 6) / 2; icon: "eye"; title: "Eye comfort"; on: root.nightLight; onPressed: root.toggle("nightlight") }
     }
     Item { width: 1; height: 6 }
     Slide { icon: root.soundIcon; value: root.muted ? 0 : root.volume; onMoved: to => root.setVolume(to); onIconPressed: root.toggleMute() }
@@ -43,8 +43,8 @@ Card {
         visible: height > 0
         enabled: root.leaving
         clip: true
-        Behavior on height { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
+        Behavior on opacity { NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
         Column {
             id: rows
             width: parent.width

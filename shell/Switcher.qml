@@ -73,7 +73,8 @@ Scope {
             preview: Component {
                 Item {
                     readonly property var window: parent ? parent.window : null
-                    Image { visible: !view.hasContent; anchors.centerIn: parent; width: 56; height: 56; sourceSize: Qt.size(112, 112); source: parent.window?.image ?? "" }
+                    Timer { id: early; running: true; interval: 250 } // the icon is only for windows without a picture
+                    Image { visible: !view.hasContent && !early.running; anchors.centerIn: parent; width: 56; height: 56; sourceSize: Qt.size(112, 112); source: parent.window?.image ?? "" }
                     ScreencopyView { id: view; anchors.centerIn: parent; constraintSize: Qt.size(240, 150); captureSource: parent.window?.w ?? null }
                 }
             }

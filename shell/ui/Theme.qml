@@ -35,4 +35,6 @@ QtObject {
     readonly property int row: 36
     readonly property int fast: 120
     readonly property int slow: 180
+    readonly property int zoom: 240 // a whole screen
+    readonly property var ease: [0.2, 0, 0, 1, 1, 1] // patel's one curve
 }

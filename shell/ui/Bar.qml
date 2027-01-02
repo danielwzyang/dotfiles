@@ -52,6 +52,8 @@ Rectangle {
                     width: 28; height: 28
                     sourceSize: Qt.size(56, 56)
                     source: parent.modelData.image
+                    scale: parent.down ? 0.88 : 1
+                    Behavior on scale { NumberAnimation { duration: Theme.fast; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
                 }
                 Rectangle {
                     visible: parent.modelData.running
