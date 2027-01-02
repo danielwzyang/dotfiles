@@ -2,20 +2,6 @@
 set -euo pipefail
 umask 077
 export OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 MAGICK_OCL_DEVICE=OFF # one thread is quicker here, the others only wait for each other
-if [ -e "$XDG_RUNTIME_DIR/rice-trace" ]; then # ../../test.py wants to see where the time goes
-    exec 2>>"$XDG_RUNTIME_DIR/rice-trace"
-    PS4='$EPOCHREALTIME '
-    set -x
-fi
-
-# hyprland can lose it while the screenshot bar closes, so look if it is there
-put() {
-    for _ in 1 2 3 4 5; do
-        wl-copy --type image/png < "$1"
-        sleep 0.1
-        if wl-paste --list-types 2>/dev/null | grep -qx image/png; then return; fi
-    done
-}
 
 save() {
     local dir="$HOME/Pictures/Screenshots" out
@@ -26,15 +12,15 @@ save() {
     else
         magick "$1" -crop "$2" +repage "$out"
     fi
-    put "$out"
+    wl-copy --type image/png < "$out"
 }
 
 copy() {
     if [ "$2" = screen ]; then
-        put "$1"
+        wl-copy --type image/png < "$1"
     else
         magick "$1" -crop "$2" +repage "$1.part.png"
-        put "$1.part.png"
+        wl-copy --type image/png < "$1.part.png"
     fi
 }
 

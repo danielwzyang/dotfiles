@@ -24,7 +24,7 @@ Scope {
     }
     // the same as choosing an area by hand, for ../test.py
     function take(what, area) {
-        if (!snip.item) return false;
+        if (!snip.item || snip.item.width <= 0) return false; // not on the screen yet
         snip.item.chosen = area;
         if (!snip.item.ready) return false;
         snip.item.crop(what);

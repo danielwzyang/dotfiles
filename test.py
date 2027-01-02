@@ -444,8 +444,6 @@ def clipboard():
         for name in names:
             if re.fullmatch(r"\d{4}-\d\d-\d\d \d\d-\d\d-\d\d\.png", name):
                 os.remove(f"{SHOTS}/{name}")
-    trace = f"{runtime}/rice-trace"
-    open(trace, "w").close()
     try:
         copy(f"rice test {mark}".encode(), "text/plain;charset=utf-8")
         check("the clipboard remembers", until(lambda: any(f"rice test {mark}" in line for line in history())))
@@ -467,7 +465,6 @@ def clipboard():
             clean(new)
         extras()
     finally:
-        shutil.move(trace, f"{out}/screenshots.txt")
         if kept:
             copy(kept, kind)
         else:
