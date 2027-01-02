@@ -135,6 +135,25 @@ ShellRoot {
 
         MouseArea { anchors.fill: parent; onPressed: root.panel = "" }
 
+        // made before it is asked for, so it opens at once
+        SearchCard {
+            id: search
+            visible: root.panel === "search"
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 8 }
+            results: visible ? Files.join(Apps.find(text), text) : []
+            onTextChanged: Files.look(text)
+            onVisibleChanged: {
+                if (!visible) { text = ""; return; }
+                start();
+                Files.refresh();
+                up.restart();
+            }
+            onLaunch: id => root.launch(id)
+            onClose: root.panel = ""
+            transform: Translate { id: raise }
+            NumberAnimation { id: up; target: raise; property: "y"; from: 12; to: 0; duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } }
+        }
+
         FocusScope {
             id: place
             anchors { fill: parent; margins: 8 }
@@ -144,30 +163,18 @@ ShellRoot {
             Loader {
                 id: menu
                 focus: true
-                active: !!root.panel
-                sourceComponent: ({ search, wifi, quick, calendar, tray, app: appMenu })[root.panel] ?? null
+                active: !!root.panel && root.panel !== "search"
+                sourceComponent: ({ wifi, quick, calendar, tray, app: appMenu })[root.panel] ?? null
                 anchors.bottom: parent.bottom
                 // comes up a little, hyprland fades it in and out
                 transform: Translate { id: lift }
-                onLoaded: rise.restart()
+                onLoaded: { rise.restart(); place.forceActiveFocus(); }
                 NumberAnimation { id: rise; target: lift; property: "y"; from: 12; to: 0; duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } }
-                x: root.panel === "search" ? (place.width - width) / 2 : root.panel === "app" ? root.menuAt - width / 2 - 8 : place.width - width
+                x: root.panel === "app" ? root.menuAt - width / 2 - 8 : place.width - width
             }
         }
     }
 
-    Component {
-        id: search
-        SearchCard {
-            id: card
-            focus: true
-            results: Files.join(Apps.find(text), text)
-            onTextChanged: Files.look(text)
-            Component.onCompleted: { Files.look(""); Files.refresh(); }
-            onLaunch: id => root.launch(id)
-            onClose: root.panel = ""
-        }
-    }
     Component {
         id: appMenu
         AppMenu {
@@ -241,5 +248,5 @@ ShellRoot {
     BatteryWindow { id: low }
     Lock { id: lock; onLockedChanged: if (locked) root.panel = "" }
     Switcher { id: switcher; onStarted: root.panel = "" }
-    Test { shell: root; card: () => menu.item; shot: shot; overview: grid; switcher: switcher; clipboard: clips; meter: meter; battery: low; previews: previews; emoji: emoji; snap: snap; beside: beside }
+    Test { shell: root; card: () => root.panel === "search" ? search : menu.item; shot: shot; overview: grid; switcher: switcher; clipboard: clips; meter: meter; battery: low; previews: previews; emoji: emoji; snap: snap; beside: beside }
 }

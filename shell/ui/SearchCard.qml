@@ -14,7 +14,7 @@ Card {
 
     onTextChanged: current = 0
     onResultsChanged: current = Math.max(0, Math.min(current, results.length - 1)) // files come a moment later
-    Component.onCompleted: field.forceActiveFocus()
+    function start() { current = 0; mouse = null; field.forceActiveFocus(); }
     implicitWidth: 520
     implicitHeight: 44 + 9 + 16 + 7 * 40
 

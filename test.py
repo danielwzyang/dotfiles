@@ -357,6 +357,9 @@ def settings():
         shell.page(page)
         if page == "wifi":
             check("settings opens", until(there))
+        if page == "battery":
+            until(lambda: shell.battery()["points"], 3)
+            check("the day's battery", shell.battery()["points"] > 1, shell.battery())
         picture(f"settings-{page}", 0.08, middle(900, 760))
     shell.closeSettings()
     check("settings closes", until(lambda: not there()))
@@ -578,6 +581,7 @@ def everything_else():
     lost = sorted(n for n in wanted if not re.search(rf"quickshell:{n}\b", there))
     check("every shortcut reaches the shell", not lost, " ".join(lost))
     errors = hypr("/configerrors").strip()
+    check("every app has its icon", not shell.icons(), shell.icons())
     check("no config errors", not errors or "no errors" in errors.lower(), errors)
     lost = shell.missing("org.gnome.Nautilus preferences-system folder text-x-generic image-x-generic video-x-generic audio-x-generic application-zip application-msword".split())
     check("icons", not lost, " ".join(lost))
@@ -601,6 +605,7 @@ def animations():
         time.sleep(0.32)
         times = shell.timed()
         smooth.append(f"{name}: {len(times)} frames, the longest took {max(times, default=0)} ms  {times}")
+    smooth.append(f"finding the first apps takes {shell.finding()} ms")
 
     shell.pace(3)
     lua("animations(3)")
@@ -683,7 +688,7 @@ def main():
         say("journalctl", "-b", "-q", "--no-pager", "-o", "cat", "-n", "60", "-u", "bluetooth"), say("journalctl", "-b", "-q", "--no-pager", "-o", "cat", "-n", "40", "--user", "-u", "wireplumber")))))
     write("info.txt", "\n".join((say("rpm", "-q", "hyprland", "quickshell", "noctalia", "qt6-qtbase"),
                                  say("gsettings", "get", "org.gnome.settings-daemon.plugins.color", "night-light-temperature"), say("gsettings", "get", "org.gnome.desktop.interface", "gtk-theme"),
-                                 "GTK_THEME=" + os.environ.get("GTK_THEME", ""), say("sh", "-c", "cat ~/.config/noctalia/night.toml; ls -l ~/.config/gtk-4.0 | cut -c1-10,40-; head -c 1500 ~/.config/gtk-4.0/gtk.css.before"), hypr("/monitors"), lua_notes,
+                                 "GTK_THEME=" + os.environ.get("GTK_THEME", ""), say("sh", "-c", "cat ~/.config/noctalia/night.toml; ls -l ~/.config/gtk-4.0 | cut -c1-10,40-; python3 ~/.config/quickshell/rice/svc/power.py show; upower -d | grep -iE 'history|percentage|state'"), hypr("/monitors"), lua_notes,
                                  json.dumps([{k: w[k] for k in ("class", "at", "size", "workspace", "floating", "tags")} for w in clients()], indent=1))))
     print(f"{len(results) - len(bad)} of {len(results)} things work, tried in {took:.0f} seconds")
 

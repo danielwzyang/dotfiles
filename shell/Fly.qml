@@ -74,6 +74,13 @@ PanelWindow {
                     onHasContentChanged: if (hasContent && !flight.seen) flight.begin()
                 }
             }
+            Rectangle { // an edge, or a dark window gets lost on a dark one
+                anchors.fill: parent
+                radius: flight.round
+                color: "transparent"
+                border { width: 1 / flight.size; color: Theme.lineStrong }
+                opacity: Math.min(1, flight.far * 8)
+            }
             Component.onCompleted: if (view.hasContent) begin()
             Timer { id: late; running: true; interval: 140; onTriggered: if (!flight.seen) { root.tell(flight.key, false); root.drop(flight.key); } }
             function begin() {

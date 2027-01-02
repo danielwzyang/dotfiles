@@ -66,7 +66,12 @@ Singleton {
     function entry(id) { return DesktopEntries.byId(id) ?? DesktopEntries.heuristicLookup(id); }
     function idOf(w) { return entry(w.appId)?.id ?? w.appId; }
     readonly property var images: ({}) // finding one takes a while
-    function image(id) { return images[id] ?? (images[id] = look(id)); }
+    function image(id) {
+        if (images[id]) return images[id];
+        const found = look(id);
+        if (entry(id)) images[id] = found; // right after starting the apps aren't known yet
+        return found;
+    }
     function look(id) {
         const name = id === "org.quickshell" ? "preferences-system" : entry(id)?.icon ?? id; // our settings window
         return name.startsWith("/") ? "file://" + name : Quickshell.iconPath(name, "application-x-executable");
