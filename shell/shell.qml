@@ -75,6 +75,7 @@ ShellRoot {
         SettingsWindow { page: root.page; onPicked: page => root.page = page; onClosed: settings.active = false }
     }
 
+    Component.onCompleted: Power.start()
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
     Variants {

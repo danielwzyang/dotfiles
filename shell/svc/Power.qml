@@ -11,6 +11,7 @@ Singleton {
     property var apps: [] // [{name, image, share}]
     property real since: -1 // minutes without the charger
     function refresh() { show.running = true; }
+    function start() {} // it counts from when something uses it
 
     readonly property string script: Quickshell.shellPath("svc/power.py")
     Timer { running: Sys.hasBattery; repeat: true; triggeredOnStart: true; interval: 120000; onTriggered: note.running = true }

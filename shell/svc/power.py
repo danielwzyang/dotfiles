@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """for the battery page. `power.py note` adds up what every app made the processor do since the last time, only
 while on battery, `power.py show` prints that and how full the battery was in the last day"""
-import glob, json, os, re, subprocess, sys, time
+import fcntl, glob, json, os, re, subprocess, sys, time
 
 STATE = os.path.join(os.environ["XDG_RUNTIME_DIR"], "rice-power")
 # what isn't an app but started them
@@ -58,6 +58,8 @@ def on_battery():
 
 
 def note():
+    lock = open(STATE + ".lock", "w") # two at once would be in each other's way
+    fcntl.flock(lock, fcntl.LOCK_EX)
     old, all, battery = read(), processes(), on_battery()
     if battery and not old.get("battery"):
         old["apps"], old["since"] = {}, time.time() # just unplugged

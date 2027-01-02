@@ -599,7 +599,7 @@ def everything_else():
 def animations():
     # how smooth, before anything takes pictures
     for name, start in (("search opens", lambda: shell.menu("search")), ("quick opens", lambda: shell.menu("quick")), ("power rows", shell.power),
-                        ("overview opens", lambda: shell.sample("overview")), ("overview closes", shell.rest)):
+                        ("overview opens", lambda: shell.sample("overview")), ("overview closes", shell.rest), ("search opens again", lambda: shell.menu("search"))):
         shell.time()
         start()
         time.sleep(0.32)
