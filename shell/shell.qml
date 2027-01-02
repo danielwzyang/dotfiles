@@ -222,7 +222,7 @@ ShellRoot {
             onPickOutput: index => Pipewire.preferredDefaultAudioSink = Sys.outputs[index]
             onSetBrightness: to => Sys.setBrightness(to)
             onToggle: what => what === "bluetooth" ? Sys.toggleBluetooth() : Sys.toggleNightLight()
-            onPower: what => { if (what === "settings") return root.openSettings(); root.panel = ""; Sys.power(what); }
+            onPower: what => { if (what === "battery") root.page = what; if (what === "settings" || what === "battery") return root.openSettings(); root.panel = ""; Sys.power(what); }
         }
     }
 

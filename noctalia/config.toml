@@ -31,13 +31,22 @@ enabled = false
 [bar.main]
 enabled = false
 
-[osd]
-position = "bottom_center"
-
+# none of its popups, ../shell/MeterWindow.qml shows sound and brightness
 [osd.kinds]
 volume = false
 brightness = false
+wifi = false
+bluetooth = false
+power_profile = false
+caffeine = false
+nightlight = false
 dnd = false
+lock_keys = false
+keyboard_layout = false
+media = false
+media_volume = false
+privacy = false
+keyboard_backlight = false
 
 # notifications stay off
 [hooks]

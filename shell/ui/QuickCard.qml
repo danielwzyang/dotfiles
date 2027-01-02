@@ -137,8 +137,13 @@ Card {
     }
     Item {
         width: parent.width; height: Theme.row
-        Ic { x: 10; anchors.verticalCenter: parent.verticalCenter; name: root.batteryIcon; color: Theme.charge(root.batteryLevel) }
-        Label { x: 36; anchors.verticalCenter: parent.verticalCenter; text: root.battery; color: Theme.muted }
+        Press {
+            anchors.verticalCenter: parent.verticalCenter
+            width: left.x + left.implicitWidth + 10; height: 32
+            onPressed: root.power("battery")
+            Ic { x: 10; anchors.verticalCenter: parent.verticalCenter; name: root.batteryIcon; color: Theme.charge(root.batteryLevel) }
+            Label { id: left; x: 36; anchors.verticalCenter: parent.verticalCenter; text: root.battery; color: Theme.muted }
+        }
         Row {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             Repeater {
