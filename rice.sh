@@ -5,7 +5,11 @@ main() {
     cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
     if [ "${1:-}" = test ]; then exec ./test.sh; fi
 
-    git pull --ff-only
+    # go on with what was pulled, this may be an older rice.sh
+    if [ "${1:-}" != pulled ]; then
+        git pull --ff-only
+        exec ./rice.sh pulled
+    fi
 
     # only asks for the password when there is something new to install
     local want

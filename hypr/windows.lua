@@ -330,9 +330,15 @@ local function again()
     end
 end
 hl.on("monitor.layout_changed", function() soon(50, again) end)
-hl.on("layer.opened", function(l)
-    if l and l.namespace == "rice-bar" then soon(50, again) end
-end)
+-- while it restarts there can be two taskbars for a moment, so look again once the old one is gone
+for _, event in ipairs({ "layer.opened", "layer.closed" }) do
+    hl.on(event, function(l)
+        if l and l.namespace == "rice-bar" then
+            soon(50, again)
+            soon(500, again)
+        end
+    end)
+end
 
 -- dragging with the mouse: to an edge it takes that half, to the top it fills,
 -- pulled away from its place it gets small, and the line between two halves moves both
