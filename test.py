@@ -59,7 +59,7 @@ class Shell:
         door.bind(path)
         door.listen(1)
         door.settimeout(1)
-        if subprocess.run(["qs", "-c", "rice", "ipc", "call", "test", "listen"], capture_output=True, timeout=5).returncode:
+        if subprocess.run(["qs", "-c", "rice", "ipc", "call", "test", "listen", os.path.realpath(__file__)], capture_output=True, timeout=5).returncode:
             sys.exit("the shell doesn't answer, run `rice` first")
         self.file = None
         try:
@@ -130,7 +130,7 @@ def save(name, width, height, data):
     rows = b"".join(b"\0" + data[y * width * 3:(y + 1) * width * 3] for y in range(height))
     with open(f"{out}/{name}.png", "wb") as file:
         file.write(b"\x89PNG\r\n\x1a\n" + piece(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
-                   + piece(b"IDAT", zlib.compress(rows, 4)) + piece(b"IEND", b""))
+                   + piece(b"IDAT", zlib.compress(rows, 1)) + piece(b"IEND", b""))
 
 
 # only the part that matters, the whole screen takes longer
@@ -143,27 +143,39 @@ def place(part):
     m = screen()
     full = (m["x"], m["y"], round(m["width"] / m["scale"]), round(m["height"] / m["scale"]))
     x, y, w, h = part(*full) if part else full
-    return w, ["grim", "-g", f"{x},{y} {w}x{h}", "-t", "ppm"]
+    return max(1, round(w * m["scale"] / 400)), ["grim", "-g", f"{x},{y} {w}x{h}", "-s", str(m["scale"]), "-t", "ppm", "-"] # full size, making it smaller is what takes grim long
 
 
 def picture(name, wait=0.05, part=None):
     time.sleep(wait)
-    ppm = run(*place(part)[1], "-s", "1", "-")
+    ppm = run(*place(part)[1])
     packing.append(side.submit(lambda: save(name, *pixels(ppm))))
 
 
-def film(name, start, part=None, seconds=0.8):
+def film(name, start, part=None, seconds=0.6):
     """what an animation looks like, three times as slow: small pictures of it, left to right and then down"""
-    w, command = place(part)
+    step, command = place(part)
     start()
     end, taken = time.time() + seconds, []
     while time.time() < end: # one at a time, more would make it stutter
-        taken.append(run(*command, "-s", f"{min(1, 400 / w):.4f}", "-"))
-    films[name] = taken[:16]
+        taken.append(run(*command))
+    while len(taken) > 16:
+        del taken[1:-1:2]
+    films[name] = step, taken
 
 
-def sheet(name, taken):
-    frames = [pixels(one) for one in taken if one]
+def smaller(width, height, data, step):
+    w, rows = len(range(0, width, step)), bytearray()
+    for y in range(0, height, step):
+        row, line = data[y * width * 3:(y + 1) * width * 3], bytearray(w * 3)
+        for color in range(3):
+            line[color::3] = row[color::3 * step]
+        rows += line
+    return w, len(range(0, height, step)), bytes(rows)
+
+
+def sheet(name, step, taken):
+    frames = [smaller(*pixels(one), step) for one in taken if one]
     w, h, _ = frames[0]
     columns, blank, rows = 4, b"\x60" * 3, []
     for first in range(0, len(frames), columns):
@@ -441,11 +453,15 @@ def clipboard():
         snip("copy")
         check("ctrl+c copies the picture", until(lambda: size(run("wl-paste", "-t", "image/png")) == want, 4), f"{size(run('wl-paste', '-t', 'image/png'))} for {want}, has {say('wl-paste', '--list-types')}")
         check("ctrl+c saves no file", shots() == before)
+        if not results[-2][1]: # the same by hand, for why
+            by_hand = subprocess.run(["bash", "-x", f"{HERE}/shell/svc/shot.sh", "pick"], input="copy 200x160+400+400\n", stdout=subprocess.DEVNULL, stderr=open(f"{out}/copy.txt", "w"), text=True, timeout=5)
+            write("copy-after.txt", f"{by_hand.returncode} {say('wl-paste', '--list-types')}")
         for what, go in (("ctrl+s saves a file", lambda: snip("save")), ("shift+print saves the screen", lambda: press("screen"))):
             before = shots()
             go()
             new = until(lambda: {n for n in shots() - before if os.path.getsize(f"{SHOTS}/{n}")}, 4) or set()
             check(what, len(new) == 1)
+            check(what.split()[0] + " also copies it", until(lambda: size(run("wl-paste", "-t", "image/png"))), say("wl-paste", "--list-types"))
             until(lambda: not subprocess.run(["pgrep", "-f", "svc/shot.sh"], stdout=subprocess.DEVNULL).returncode == 0)
             clean(new)
     finally:
@@ -513,8 +529,8 @@ def animations():
     do(f"hl.dsp.focus({{ workspace = {WORKSPACE} }})")
     film("alt-tab", lambda: press("switch-next"), middle(800, 400))
     press("switch-stop")
-    film("overview-opens", lambda: shell.sample("overview"))
-    film("overview-closes", shell.rest)
+    film("overview-opens", lambda: shell.sample("overview"), seconds=0.9)
+    film("overview-closes", shell.rest, seconds=0.9)
 
 
 smooth = []
@@ -557,7 +573,7 @@ def main():
     took = time.time() - began
     bad = [r for r in results if not r[1]]
     for name, taken in films.items():
-        packing.append(side.submit(sheet, name, taken))
+        packing.append(side.submit(sheet, name, *taken))
     for one in packing:
         try:
             one.result()
@@ -587,6 +603,18 @@ def main():
         shutil.rmtree(top)
 
 
+if sys.argv[1:] == ["relay"]: # started by the shell, hands on what test.py asks and what the shell says
+    import threading
+    line = socket.socket(socket.AF_UNIX)
+    line.connect(f"{runtime}/rice-test")
+
+    def back():
+        while part := os.read(0, 65536):
+            line.sendall(part)
+    threading.Thread(target=back, daemon=True).start()
+    while part := line.recv(65536):
+        os.write(1, part)
+    os._exit(0)
 if "HYPRLAND_INSTANCE_SIGNATURE" not in os.environ:
     sys.exit("this only works in hyprland")
 signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))

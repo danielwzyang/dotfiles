@@ -4,7 +4,7 @@ import Quickshell.Io
 import "ui"
 import "svc"
 
-// what ../test.py asks the shell to do and to tell, one line of json each way. a socket, because starting `qs ipc`
+// what ../test.py asks the shell to do and to tell, one line of json each way. through a program that stays, because starting `qs ipc`
 // for every question takes longer than the answer. the test makes it
 Scope {
     id: root
@@ -19,7 +19,7 @@ Scope {
 
     IpcHandler {
         target: "test"
-        function listen(): void { line.connected = true; }
+        function listen(path: string): string { line.command = ["python3", path, "relay"]; line.running = true; return "ok"; }
         function ask(asked: string): string { return root.answer(asked); } // the slow way, if there is no socket
     }
     function answer(asked) {
@@ -28,11 +28,12 @@ Scope {
             return JSON.stringify({ got: can[name](...rest) ?? null });
         } catch (error) { return JSON.stringify({ wrong: String(error) }); }
     }
-    Socket {
+    // quickshell's own Socket never connects on the laptop, nobody knows why
+    Process {
         id: line
-        path: Quickshell.env("XDG_RUNTIME_DIR") + "/rice-test"
-        onConnectedChanged: if (!connected) root.stop()
-        parser: SplitParser { onRead: asked => { line.write(root.answer(asked) + "\n"); line.flush(); } }
+        stdinEnabled: true
+        onExited: root.stop()
+        stdout: SplitParser { onRead: asked => line.write(root.answer(asked) + "\n") }
     }
     function stop() { // also when the test was killed
         Theme.pace = 1;

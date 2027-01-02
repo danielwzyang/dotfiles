@@ -18,7 +18,8 @@ copy() {
     if [ "$2" = screen ]; then
         wl-copy --type image/png < "$1"
     else
-        magick "$1" -crop "$2" +repage png:- | wl-copy --type image/png
+        magick "$1" -crop "$2" +repage "$1.part.png"
+        wl-copy --type image/png < "$1.part.png"
     fi
 }
 
@@ -26,7 +27,7 @@ copy() {
 exec 3<&0
 (
     file="$(mktemp "$XDG_RUNTIME_DIR/rice-XXXXXXXX.png")"
-    trap 'rm -f "$file"' EXIT
+    trap 'rm -f "$file" "$file.part.png"' EXIT
     if [ "$1" = screen ]; then
         grim "$file"
         save "$file" screen
