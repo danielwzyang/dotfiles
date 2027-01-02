@@ -11,7 +11,8 @@ Card {
     signal launch(string id)
     signal close()
 
-    onResultsChanged: current = 0
+    onTextChanged: current = 0
+    onResultsChanged: current = Math.max(0, Math.min(current, results.length - 1)) // files come a moment later
     Component.onCompleted: field.forceActiveFocus()
     implicitWidth: 520
     implicitHeight: 44 + 9 + 16 + 7 * 40
@@ -32,7 +33,7 @@ Card {
             Keys.onEscapePressed: root.close()
             onAccepted: if (root.results[root.current]) root.launch(root.results[root.current].id)
         }
-        Label { visible: !field.text; x: 44; anchors.verticalCenter: parent.verticalCenter; text: "Search apps and settings"; color: Theme.subtle; font.pixelSize: Theme.large }
+        Label { visible: !field.text; x: 44; anchors.verticalCenter: parent.verticalCenter; text: "Search apps, files and settings"; color: Theme.subtle; font.pixelSize: Theme.large }
     }
     Rectangle { width: parent.width; height: 1; color: Theme.line }
     Item { width: 1; height: 8 }
@@ -49,14 +50,14 @@ Card {
         Column {
             width: parent.width
             Repeater {
-                model: root.results
+                model: root.results.length
                 Row36 {
-                    required property var modelData
                     required property int index
+                    readonly property var modelData: root.results[index] ?? ({})
                     height: 40
                     image: modelData.image ?? ""
                     icon: modelData.icon ?? ""
-                    title: modelData.name
+                    title: modelData.name ?? ""
                     note: modelData.note || ""
                     hoverable: false
                     onHoveredChanged: if (hovered) root.current = index

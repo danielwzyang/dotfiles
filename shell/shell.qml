@@ -47,6 +47,7 @@ ShellRoot {
         if (id === "do:screenshot") return shot.start(false);
         panel = "";
         if (id.startsWith("page:")) { page = id.slice(5); openSettings(); }
+        else if (id.startsWith("file:")) Files.open(id.slice(5));
         else if (id.startsWith("more:")) Sys.more(id.slice(5));
         else if (id.startsWith("copy:")) Quickshell.execDetached(["wl-copy", id.slice(5)]);
         else if (id === "do:clipboard") toggle("clipboard");
@@ -143,7 +144,9 @@ ShellRoot {
         SearchCard {
             id: card
             focus: true
-            results: Apps.find(text)
+            results: Files.join(Apps.find(text), text)
+            onTextChanged: Files.look(text)
+            Component.onCompleted: { Files.look(""); Files.refresh(); }
             onLaunch: id => root.launch(id)
             onClose: root.panel = ""
         }
