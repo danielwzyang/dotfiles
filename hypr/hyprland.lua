@@ -75,7 +75,7 @@ hl.window_rule({
 -- until windows.lua has it
 hl.window_rule({ name = "no-line", match = { float = false }, border_size = 0, rounding = 0 })
 
-hl.env("XCURSOR_THEME", "Bibata-Modern-Ice")
+hl.env("XCURSOR_THEME", "Windows")
 hl.env("XCURSOR_SIZE", "24")
 hl.exec_cmd("gsettings set org.gnome.desktop.wm.preferences button-layout ':minimize,maximize,close'")
 
