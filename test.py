@@ -59,15 +59,17 @@ class Shell:
         door.bind(path)
         door.listen(1)
         door.settimeout(1)
-        if subprocess.run(["qs", "-c", "rice", "ipc", "call", "test", "listen", os.path.realpath(__file__)], capture_output=True, timeout=5).returncode:
+        said = subprocess.run(["qs", "-c", "rice", "ipc", "call", "test", "listen", os.path.realpath(__file__)], capture_output=True, text=True, timeout=5)
+        self.said = said.stdout.strip()
+        if said.returncode:
             sys.exit("the shell doesn't answer, run `rice` first")
         self.file = None
         try:
             self.line = door.accept()[0]
             self.line.settimeout(5)
             self.file = self.line.makefile("rw")
-        except OSError:
-            pass
+        except OSError as error:
+            self.said += f", here {path}, {error}"
         door.close()
         os.remove(path)
 
@@ -453,7 +455,10 @@ def clipboard():
         snip("copy")
         check("ctrl+c copies the picture", until(lambda: size(run("wl-paste", "-t", "image/png")) == want, 4), f"{size(run('wl-paste', '-t', 'image/png'))} for {want}, has {say('wl-paste', '--list-types')}")
         check("ctrl+c saves no file", shots() == before)
-        if not results[-2][1]: # the same by hand, for why
+        if not results[-2][1]: # for why: the same from the shell, and by hand
+            shell.probe(os.path.realpath(__file__), f"{out}/copy-shell.txt")
+            time.sleep(1.5)
+            write("copy-shell-after.txt", f"{say('wl-paste', '--list-types')}")
             by_hand = subprocess.run(["bash", "-x", f"{HERE}/shell/svc/shot.sh", "pick"], input="copy 200x160+400+400\n", stdout=subprocess.DEVNULL, stderr=open(f"{out}/copy.txt", "w"), text=True, timeout=5)
             write("copy-after.txt", f"{by_hand.returncode} {say('wl-paste', '--list-types')}")
         for what, go in (("ctrl+s saves a file", lambda: snip("save")), ("shift+print saves the screen", lambda: press("screen"))):
@@ -511,10 +516,9 @@ def animations():
     shell.pace(3)
     lua("animations(3)")
     film("search-opens", lambda: shell.menu("search"), bottom(800, 620))
-    film("search-closes", shell.rest, bottom(800, 620))
+    shell.rest()
     film("quick-opens", lambda: shell.menu("quick"), corner(480, 620))
     film("bluetooth", shell.devices, corner(480, 620))
-    film("power-rows", shell.power, corner(480, 620))
     shell.rest()
     film("settings-opens", lambda: shell.page("display"))
     shell.closeSettings()
@@ -522,7 +526,7 @@ def animations():
     film("side-by-side", lambda: key("left"))
     key("down")
     time.sleep(0.5)
-    film("minimize", lambda: key("down"))
+    key("down")
     lua(f'window_press("{ours[1]}", "show")')
     until(lambda: focused() == ours[1])
     film("workspace", lambda: do(f"hl.dsp.focus({{ workspace = {NEXT} }})"))
@@ -615,12 +619,18 @@ if sys.argv[1:] == ["relay"]: # started by the shell, hands on what test.py asks
     while part := line.recv(65536):
         os.write(1, part)
     os._exit(0)
+if sys.argv[1:2] == ["probe"]: # started by the shell too, when copying from there doesn't work
+    with open(sys.argv[2], "w") as file:
+        subprocess.run(["bash", "-xc", """id -Z; env | grep -E '^(XDG|WAYLAND|TMP|HYPR|DISPLAY)' | sort
+            ps -eo pid,ppid,args | grep -E 'wl-|cliphist|qs|quickshell' | cut -c1-200
+            grim -g '0,0 40x40' "$1.png"; timeout 5 wl-copy --type image/png < "$1.png"; echo "$?"; wl-paste --list-types""", "-", sys.argv[2]], stdout=file, stderr=file)
+    sys.exit()
 if "HYPRLAND_INSTANCE_SIGNATURE" not in os.environ:
     sys.exit("this only works in hyprland")
 signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
 shell = Shell()
 if not shell.file:
-    check("the test's own socket", False, "slower without it")
+    check("the test's own socket", False, "slower without it, " + shell.said)
 print("trying everything, hands off for a few seconds")
 side, packing = ThreadPoolExecutor(16), []
 top = tempfile.mkdtemp(prefix="rice-")

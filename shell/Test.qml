@@ -19,7 +19,7 @@ Scope {
 
     IpcHandler {
         target: "test"
-        function listen(path: string): string { line.command = ["python3", path, "relay"]; line.running = true; return "ok"; }
+        function listen(path: string): string { line.command = ["python3", path, "relay"]; line.running = true; return "running " + line.running + ", in " + Quickshell.env("XDG_RUNTIME_DIR"); }
         function ask(asked: string): string { return root.answer(asked); } // the slow way, if there is no socket
     }
     function answer(asked) {
@@ -32,7 +32,8 @@ Scope {
     Process {
         id: line
         stdinEnabled: true
-        onExited: root.stop()
+        onExited: code => { console.warn("test relay stopped", code); root.stop(); }
+        stderr: SplitParser { onRead: wrong => console.warn("test relay", wrong) }
         stdout: SplitParser { onRead: asked => line.write(root.answer(asked) + "\n") }
     }
     function stop() { // also when the test was killed
@@ -44,6 +45,7 @@ Scope {
     FrameAnimation { id: frames; property var times: []; onTriggered: if (currentFrame) times.push(Math.round(frameTime * 1000)) }
 
     readonly property var can: ({
+        probe: (path, to) => { Quickshell.execDetached(["python3", path, "probe", to]); }, // what a program of the shell can do
         pace: to => { Theme.pace = to; },
         time: () => { frames.times = []; frames.restart(); },
         timed: () => { frames.stop(); return frames.times; },
