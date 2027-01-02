@@ -20,6 +20,8 @@ main() {
         echo "$want" > ~/.local/state/rice-installed
     fi
 
+    local made=~/.local/state/rice-buttons/made-for before
+    before="$(cat "$made" 2>/dev/null || true)"
     ./buttons.sh || echo "the window buttons did not build, send claude what it says above"
 
     hyprctl reload
@@ -29,6 +31,15 @@ main() {
     sleep 1
     setsid noctalia >/dev/null 2>&1 &
     setsid qs -c rice >/dev/null 2>&1 &
+
+    # everything above is there at once, only a new hyprland or new window buttons need a new session
+    if [ "$(cat "$made" 2>/dev/null || true)" = "$before" ]; then
+        echo "done, no need to log out"
+    elif read -rp "this one needs a log out, which closes your windows. Enter to do it now, n for later: " answer && [ -z "$answer" ]; then
+        hyprctl dispatch 'hl.dsp.exit()'
+    else
+        echo "log out whenever you like"
+    fi
 }
 
 main "$@"; exit # read whole before the pull can change this file
