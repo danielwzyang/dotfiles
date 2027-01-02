@@ -64,8 +64,11 @@ hl.bind("ALT + Escape", shell("switch-stop"))
 hl.bind("ALT + F4", hl.dsp.window.close())
 super("Q", hl.dsp.window.close())
 super("V", noctalia("panel-toggle clipboard"))
-super("L", noctalia("session lock"))
+super("L", shell("lock"))
 super("comma", shell("settings"))
+super("I", shell("settings"))
+super("E", hl.dsp.exec_cmd("xdg-open ~"))
+super("D", windows.desktop)
 super("space", shell("search"))
 
 -- where the window goes
@@ -86,6 +89,7 @@ hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
 -- screenshots
 hl.bind("Print", noctalia("screenshot-region"))
 hl.bind("SHIFT + Print", noctalia("screenshot-fullscreen"))
+super("SHIFT + S", noctalia("screenshot-region"))
 
 -- workspaces, out of the way until wanted
 for i = 1, 4 do
@@ -102,4 +106,4 @@ hl.bind("XF86AudioMute", noctalia("volume-mute"), { locked = true })
 hl.bind("XF86AudioMicMute", noctalia("mic-mute"), { locked = true })
 hl.bind("XF86MonBrightnessUp", noctalia("brightness-up"), held)
 hl.bind("XF86MonBrightnessDown", noctalia("brightness-down"), held)
-hl.bind("switch:on:Lid Switch", noctalia("session lock"), { locked = true })
+hl.bind("switch:on:Lid Switch", shell("lock"), { locked = true })

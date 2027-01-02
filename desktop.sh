@@ -7,6 +7,7 @@ dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 sudo dnf copr enable -y sdegler/hyprland # fedora dropped hyprland from its own repos
 sudo dnf install -y hyprland xdg-desktop-portal-hyprland noctalia vercel-geist-fonts \
     quickshell qt6-qtsvg brightnessctl grim
+sudo dnf install -y hyprland-devel gcc-c++ || echo "no hyprland-devel, so the window buttons stay as they are"
 
 # symlink, moving any real file or folder out of the way first
 link() {
@@ -27,18 +28,45 @@ sudo ln -sfn "$dir/rice.sh" /usr/local/bin/rice # zsh doesn't look in ~/.local/b
 rm -f ~/.config/noctalia/pinned.toml
 if [ -L ~/.config/noctalia/plugins ]; then rm ~/.config/noctalia/plugins; fi
 
-# windows 11 style icons, github.com/vinceliuice/Fluent-icon-theme (gpl-3)
-# `gsettings reset org.gnome.desktop.interface icon-theme` brings the old ones back
-fluent=c8a244f571ef8fb47812bdc9dbce76546cedce69
-if [ "$(cat ~/.local/share/icons/Fluent.version 2>/dev/null)" != "$fluent" ]; then
+# keeps a downloaded theme at one version, `get name version` runs the rest only when it changed
+icons=~/.local/share/icons
+mkdir -p "$icons"
+have() { [ "$(cat "$icons/$1.version" 2>/dev/null)" = "$2" ]; }
+
+# windows 11 icons, github.com/yeyushengfan258/Win11-icon-theme (gpl-3)
+win11=a5b460a407da143b32f19a503d7fcebb3edf2371
+if ! have Win11 $win11; then
     tmp="$(mktemp -d)"
-    curl -fL "https://github.com/vinceliuice/Fluent-icon-theme/archive/$fluent.tar.gz" | tar xz -C "$tmp" --strip-components=1
-    mkdir -p ~/.local/share/icons
-    bash "$tmp/install.sh" -d ~/.local/share/icons
-    echo "$fluent" > ~/.local/share/icons/Fluent.version
+    curl -fL "https://github.com/yeyushengfan258/Win11-icon-theme/archive/$win11.tar.gz" | tar xz -C "$tmp" --strip-components=1
+    bash "$tmp/install.sh" -d "$icons"
+    # its okular is outlook's picture, so that one is papirus' (gpl-3)
+    curl -fL "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/e37bfc3183379430e26bf46769c7e8cd715a8c10/Papirus/64x64/apps/okular.svg" -o "$icons/Win11/apps/scalable/okular.svg"
+    # one square and two squares, easier to tell apart than its own
+    cp "$dir"/hypr/buttons/icons/*.svg "$icons/Win11-dark/actions/symbolic/"
+    echo $win11 > "$icons/Win11.version"
     rm -rf "$tmp"
 fi
-gsettings set org.gnome.desktop.interface icon-theme Fluent-dark
+gsettings set org.gnome.desktop.interface icon-theme Win11-dark
+
+# a white rounded pointer, github.com/ful1e5/Bibata_Cursor (gpl-3)
+bibata=v2.0.7
+if ! have Bibata $bibata; then
+    curl -fL "https://github.com/ful1e5/Bibata_Cursor/releases/download/$bibata/Bibata-Modern-Ice.tar.xz" | tar xJ -C "$icons"
+    echo $bibata > "$icons/Bibata.version"
+fi
+gsettings set org.gnome.desktop.interface cursor-theme Bibata-Modern-Ice
+gsettings set org.gnome.desktop.interface cursor-size 24
+
+# gnome terminal only draws its title bar in gnome unless told to
+if gsettings list-schemas | grep -qx org.gnome.Terminal.Legacy.Settings; then
+    gsettings set org.gnome.Terminal.Legacy.Settings headerbar '@mb true'
+fi
+# alt is for alt+tab, not for firefox's menu bar
+for prefs in ~/.mozilla/firefox/*/prefs.js ~/.config/mozilla/firefox/*/prefs.js; do
+    [ -e "$prefs" ] || continue
+    user="$(dirname "$prefs")/user.js"
+    grep -qs menuAccessKeyFocuses "$user" || echo 'user_pref("ui.key.menuAccessKeyFocuses", false);' >> "$user"
+done
 
 noctalia config validate
 echo "done, if you're in gnome: log out and pick Hyprland with the gear on the login screen"

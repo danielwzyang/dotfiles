@@ -21,14 +21,14 @@ Column {
             width: parent.width
 
             Row36 {
-                icon: "wifi"
+                icon: Net.bars(item.network)
                 title: item.modelData
                 on: !!item.network.connected
                 note: Net.joining === item.modelData ? "Connecting" : on ? "Connected" : item.network.known ? "Saved" : ""
                 spare: note ? 0 : 20
                 open: Net.opened === item.modelData || Net.asking === item.modelData
                 onPressed: Net.pick(item.modelData)
-                Ic { visible: !parent.note && !!item.network.secure; anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } name: "lock"; size: 14; color: Theme.faint }
+                Ic { visible: !parent.note && !!item.network.secure; anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } name: "lock"; size: 15; color: Theme.faint }
             }
             Row {
                 visible: Net.opened === item.modelData

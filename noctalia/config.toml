@@ -1,4 +1,4 @@
-# noctalia does what ../shell doesn't yet: clipboard, screenshots, lock screen, night light, volume popup
+# noctalia does what ../shell doesn't yet: clipboard, screenshots, night light, volume popup
 
 [shell]
 font_family = "Geist"
@@ -49,14 +49,11 @@ custom_schedule = true
 sunset = "20:00"
 sunrise = "07:00"
 
-[lockscreen]
-transition = ["fade"]
-transition_duration = 250
-
+# ../shell/Lock.qml locks, this only turns the screen off after
 [idle.behavior.lock]
 timeout = 600
 action = "lock"
-enabled = true
+enabled = false
 
 [idle.behavior.screen-off]
 timeout = 630

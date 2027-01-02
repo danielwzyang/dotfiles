@@ -13,12 +13,12 @@ FloatingWindow {
     signal picked(string page)
     readonly property var pages: [
         ["wifi", "wifi", "Wifi"], ["bluetooth", "bluetooth", "Bluetooth"], ["sound", "volume-2", "Sound"],
-        ["display", "sun", "Display"], ["battery", "battery-medium", "Battery"], ["touchpad", "mouse-pointer-2", "Touchpad"], ["keys", "keyboard", "Shortcuts"]]
+        ["display", "sun", "Display"], ["battery", "battery-5", "Battery"], ["touchpad", "mouse-pointer-2", "Touchpad"], ["keys", "keyboard", "Shortcuts"]]
 
     title: "Settings"
     color: Theme.bg
     implicitWidth: 860
-    implicitHeight: 620
+    implicitHeight: 660
     minimumSize: Qt.size(680, 480)
 
     Column {
@@ -41,15 +41,37 @@ FloatingWindow {
     }
     Rectangle { x: 220; width: 1; height: parent.height; color: Theme.line }
 
+    // the same top as every other window
+    MouseArea {
+        width: parent.width; height: top.height
+        onPositionChanged: root.startSystemMove()
+        onDoubleClicked: root.maximized = !root.maximized
+    }
+    Row {
+        id: top
+        anchors { right: parent.right; rightMargin: 6 }
+        height: 44
+        spacing: 2
+        Repeater {
+            model: ["subtract", root.maximized ? "squares" : "square", "x"]
+            Press {
+                required property string modelData
+                anchors.verticalCenter: parent.verticalCenter
+                width: 38; height: 32
+                Ic { anchors.centerIn: parent; name: modelData; size: 16 }
+                onPressed: modelData === "x" ? root.closed() : modelData === "subtract" ? root.minimized = true : root.maximized = !root.maximized
+            }
+        }
+    }
+
     Flickable {
-        anchors { fill: parent; leftMargin: 221 }
-        contentHeight: page.height + 48
+        anchors { fill: parent; leftMargin: 221; topMargin: top.height }
+        contentHeight: page.height + 24
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
         Column {
             id: page
-            y: 24
             width: Math.min(620, parent.width - 48)
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 20
@@ -224,9 +246,9 @@ FloatingWindow {
         Group {
             Repeater {
                 model: [["Search", "Super"], ["Switch windows", "Alt + Tab"], ["Close", "Alt + F4 or Super + Q"],
-                    ["Side by side", "Super + Left or Right"], ["Fill the screen", "Super + Up"], ["Make it small", "Super + Down"],
+                    ["Side by side", "Super + Left or Right"], ["Fill the screen", "Super + Up"], ["Make it small, then minimize", "Super + Down"], ["Show the desktop", "Super + D"],
                     ["Workspace 1 to 4", "Super + 1 to 4"], ["Move a window there", "Super + Shift + 1 to 4"], ["Clipboard", "Super + V"],
-                    ["Screenshot", "Print"], ["Whole screen", "Shift + Print"], ["Lock", "Super + L"], ["Settings", "Super + ,"]]
+                    ["Screenshot", "Print or Super + Shift + S"], ["Whole screen", "Shift + Print"], ["Files", "Super + E"], ["Lock", "Super + L"], ["Settings", "Super + I"]]
                 Option {
                     required property var modelData
                     height: 36

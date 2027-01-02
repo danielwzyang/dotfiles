@@ -6,11 +6,12 @@ Card {
 
     property real volume: 0
     property bool muted: false
+    property string soundIcon: "volume-2"
     property real brightness: 0
     property bool bluetooth: false
     property bool nightLight: false
     property string battery: ""
-    property string batteryIcon: "battery-medium"
+    property string batteryIcon: "battery-5"
 
     property bool leaving: false // the power rows are open
 
@@ -29,7 +30,7 @@ Card {
         Tile { width: (parent.width - 6) / 2; icon: "moon"; title: "Night light"; on: root.nightLight; onPressed: root.toggle("nightlight") }
     }
     Item { width: 1; height: 6 }
-    Slide { icon: root.muted ? "volume-x" : "volume-2"; value: root.muted ? 0 : root.volume; onMoved: to => root.setVolume(to); onIconPressed: root.toggleMute() }
+    Slide { icon: root.soundIcon; value: root.muted ? 0 : root.volume; onMoved: to => root.setVolume(to); onIconPressed: root.toggleMute() }
     Slide { icon: "sun"; value: root.brightness; onMoved: to => root.setBrightness(to) }
     Item { width: 1; height: 6 }
     Rectangle { width: parent.width; height: 1; color: Theme.line }

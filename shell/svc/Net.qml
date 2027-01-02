@@ -17,7 +17,8 @@ Singleton {
     readonly property bool signIn: on && !!current && misses >= 2
     property bool watching: false // a wifi list is on screen
     readonly property var current: networks.find(n => n.connected) ?? null
-    readonly property string icon: on && current ? "wifi" : "wifi-off"
+    readonly property string icon: on && current ? bars(current) : "wifi-off"
+    function bars(n) { return !(n.signal < 75) ? "wifi" : n.signal >= 50 ? "wifi-3" : n.signal >= 25 ? "wifi-2" : "wifi-1"; }
 
     function refresh() { list.running = true; }
     function toggle() {

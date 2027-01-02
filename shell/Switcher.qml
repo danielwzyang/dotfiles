@@ -13,11 +13,13 @@ Scope {
     property var windows: []
     property int current: 0
     property double doneAt: 0
+    signal started() // whatever else is open gets out of the way
 
     function step(by) {
         if (!windows.length) {
             windows = Apps.windows.slice();
             current = 0;
+            started();
         }
         if (windows.length) current = (current + by + windows.length) % windows.length;
         // alt was already let go before this got here
@@ -26,7 +28,7 @@ Scope {
     function finish() {
         const to = windows[current];
         windows = [];
-        if (to && ToplevelManager.toplevels.values.includes(to)) to.activate();
+        if (to && ToplevelManager.toplevels.values.includes(to)) Apps.show(to);
     }
 
     function done() {

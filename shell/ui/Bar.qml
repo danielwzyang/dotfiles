@@ -10,17 +10,19 @@ Rectangle {
     property string wifiIcon: "wifi"
     property bool signIn: false
     property string soundIcon: "volume-2"
-    property string batteryIcon: "battery-medium"
+    property string batteryIcon: "battery-5"
     property bool batteryLow: false
     property date now: new Date()
 
     signal toggle(string panel)
+    signal elsewhere() // a press on the bar itself
     signal appPressed(string id)
     signal appClosed(string id)
     signal appMenu(string id, real x)
 
     height: Theme.bar
     color: Theme.bg
+    MouseArea { anchors.fill: parent; onPressed: root.elsewhere() }
     Rectangle { width: parent.width; height: 1; color: Theme.line }
 
     Row {
@@ -31,7 +33,7 @@ Rectangle {
             width: 40; height: 40; radius: Theme.r2
             open: root.open === "search"
             onPressed: root.toggle("search")
-            Ic { anchors.centerIn: parent; name: "search"; size: 20; color: root.open === "search" ? Theme.fg : Theme.muted }
+            Ic { anchors.centerIn: parent; name: "search"; size: 22; color: root.open === "search" ? Theme.fg : Theme.muted }
         }
 
         Repeater {
@@ -73,19 +75,19 @@ Rectangle {
                 id: wifiRow
                 anchors.centerIn: parent
                 spacing: 8
-                Ic { anchors.verticalCenter: parent.verticalCenter; name: root.wifiIcon; size: 18; color: root.signIn ? Theme.warn : Theme.muted }
+                Ic { anchors.verticalCenter: parent.verticalCenter; name: root.wifiIcon; size: 20; color: root.signIn ? Theme.warn : Theme.muted }
                 Label { visible: root.signIn; anchors.verticalCenter: parent.verticalCenter; text: "Sign in"; color: Theme.warn; font.weight: Font.Medium }
             }
         }
         Press {
-            width: 64; height: 36
+            width: 72; height: 36
             open: root.open === "quick"
             onPressed: root.toggle("quick")
             Row {
                 anchors.centerIn: parent
                 spacing: 10
-                Ic { name: root.soundIcon; size: 18 }
-                Ic { name: root.batteryIcon; size: 18; color: root.batteryLow ? Theme.warn : Theme.muted }
+                Ic { anchors.verticalCenter: parent.verticalCenter; name: root.soundIcon; size: 20 }
+                Ic { anchors.verticalCenter: parent.verticalCenter; name: root.batteryIcon; size: 22; color: root.batteryLow ? Theme.warn : Theme.muted }
             }
         }
         Press {

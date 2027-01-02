@@ -18,7 +18,7 @@ Singleton {
     readonly property var outputs: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
     readonly property var inputs: Pipewire.nodes.values.filter(n => !n.isSink && !n.isStream && n.audio)
     readonly property var playing: Pipewire.nodes.values.filter(n => n.isStream && (n.type & PwNodeType.AudioOutStream) === PwNodeType.AudioOutStream) // apps with sound
-    readonly property string soundIcon: muted || volume === 0 ? "volume-x" : volume < .5 ? "volume-1" : "volume-2"
+    readonly property string soundIcon: muted ? "volume-x" : volume === 0 ? "volume-0" : volume < .5 ? "volume-1" : "volume-2"
 
     function setVolume(to) { if (speaker) { speaker.muted = false; speaker.volume = to; } }
     function toggleMute() { if (speaker) speaker.muted = !speaker.muted; }
@@ -27,7 +27,7 @@ Singleton {
     readonly property bool hasBattery: battery?.isPresent ?? false
     readonly property real charge: battery?.percentage ?? 0
     readonly property bool charging: battery?.state === UPowerDeviceState.Charging || battery?.state === UPowerDeviceState.FullyCharged || battery?.state === UPowerDeviceState.PendingCharge
-    readonly property string batteryIcon: charging ? "battery-charging" : charge > .8 ? "battery-full" : charge > .25 ? "battery-medium" : "battery-low"
+    readonly property string batteryIcon: !hasBattery ? "battery-charge-10" : (charging ? "battery-charge-" : "battery-") + Math.round(charge * 10)
     readonly property bool batteryLow: hasBattery && !charging && charge <= .15
     readonly property string batteryText: {
         if (!hasBattery) return "Plugged in";
@@ -85,8 +85,11 @@ Singleton {
     }
 
     function noctalia(args) { Quickshell.execDetached(["noctalia", "msg", ...args]); }
+    signal lockAsked() // see ../Lock.qml
+    Timer { id: sleepSoon; interval: 500; onTriggered: Quickshell.execDetached(["systemctl", "suspend"]) }
     function power(what) {
-        if (what === "lock") noctalia(["session", "lock"]);
+        if (what === "lock") lockAsked();
+        else if (what === "suspend") { lockAsked(); sleepSoon.restart(); }
         else if (what === "logout") Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.exit()"]);
         else Quickshell.execDetached(["systemctl", what]);
     }

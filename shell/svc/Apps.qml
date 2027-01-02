@@ -11,14 +11,21 @@ Singleton {
 
     property var pinned: ["org.mozilla.firefox", "org.gnome.Ptyxis", "org.gnome.Nautilus"]
     property var recent: [] // toplevels in the order they were used
-    readonly property var active: ToplevelManager.activeToplevel
+    // what hyprland says, the other list misses windows that come back from being put away
+    readonly property var active: {
+        const w = Hyprland.activeToplevel?.wayland ?? ToplevelManager.activeToplevel;
+        return w && here(w) && !isAway(w) ? w : null;
+    }
 
     // every workspace is its own desktop: nothing here shows a window of another one
     function here(w) {
         const now = Hyprland.focusedWorkspace, its = w.HyprlandToplevel.handle?.workspace;
-        return !now || !its || its.id === now.id;
+        return !now || !its || its.id === now.id || its.name === "special:min" + now.id;
     }
-    readonly property var windows: recent.filter(here)
+    // put away with the minimize button, see ../../hypr/windows.lua
+    function isAway(w) { return /^special:min/.test(w.HyprlandToplevel.handle?.workspace?.name ?? ""); }
+    // windows that are put away come last
+    readonly property var windows: recent.filter(here).sort((a, b) => isAway(a) - isAway(b))
     // a window in front of a full screen video still wants the taskbar
     readonly property bool overVideo: windows.some(w => w.fullscreen) && !!active && !active.fullscreen
 
@@ -33,7 +40,7 @@ Singleton {
         return [...mine, ...[...open.keys()].filter(id => !mine.includes(id))].map(id => ({
             id, image: image(id),
             running: open.has(id),
-            active: !!active && active.activated && idOf(active) === id
+            active: !!active && idOf(active) === id
         }));
     }
 
@@ -45,14 +52,17 @@ Singleton {
     }
     function windowsOf(id) { return windows.filter(w => idOf(w) === id); }
 
-    // opens it, comes back to it, goes to its next window, or back to what was under it
+    // opens it, comes back to it, goes to its next window, or puts its only one away
     function press(id) {
         const all = windowsOf(id);
         if (!all.length) return launch(id);
-        if (!active || !active.activated || idOf(active) !== id) return all[0].activate();
-        const next = all.length > 1 ? all[all.length - 1] : windows.find(w => w !== active);
-        if (next) next.activate();
+        if (!active || idOf(active) !== id) return show(all[0]);
+        if (all.length > 1) show(all[all.length - 1]);
+        else tell(active, "minimize");
     }
+    function show(w) { if (isAway(w)) tell(w, "show"); else w.activate(); }
+    function minimize(id) { windowsOf(id).filter(w => !isAway(w)).forEach(w => tell(w, "minimize")); }
+    function tell(w, what) { Quickshell.execDetached(["hyprctl", "eval", `window_press("0x${w.HyprlandToplevel.address}", "${what}")`]); }
     function launch(id) { entry(id)?.execute(); }
     function isPinned(id) { return pinned.some(p => (entry(p)?.id ?? p) === id); }
     // the same list gnome keeps, so both desktops show the same apps
@@ -66,7 +76,7 @@ Singleton {
     readonly property var extras: [
         ["page:wifi", "wifi", "Wifi", "internet network"], ["page:bluetooth", "bluetooth", "Bluetooth", "headphones mouse"],
         ["page:sound", "volume-2", "Sound", "volume microphone speaker output"], ["page:display", "sun", "Display", "brightness night light scale size refresh hz resolution screen"],
-        ["page:battery", "battery-medium", "Battery", "power saver charge"], ["page:touchpad", "mouse-pointer-2", "Touchpad", "mouse scroll speed pointer"],
+        ["page:battery", "battery-5", "Battery", "power saver charge"], ["page:touchpad", "mouse-pointer-2", "Touchpad", "mouse scroll speed pointer"],
         ["page:keys", "keyboard", "Shortcuts", "keys keyboard"], ["page:wifi", "settings", "Settings", "preferences"],
         ["do:clipboard", "clipboard", "Clipboard history", "copy paste"], ["do:screenshot", "camera", "Screenshot", "capture snip"],
         ["do:lock", "lock", "Lock", ""], ["do:suspend", "moon-star", "Sleep", "suspend"], ["do:reboot", "rotate-ccw", "Restart", "reboot"],

@@ -1,4 +1,4 @@
-//@ pragma IconTheme Fluent-dark
+//@ pragma IconTheme Win11-dark
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -17,6 +17,8 @@ ShellRoot {
     property real menuAt: 0
 
     function toggle(name) { panel = panel === name ? "" : name; }
+    // going to another window or workspace closes what is open
+    Connections { target: Hyprland; function onActiveToplevelChanged() { if (Hyprland.activeToplevel) root.panel = ""; } function onFocusedWorkspaceChanged() { root.panel = ""; } }
     onPanelChanged: {
         if (panel === "wifi") Net.refresh();
         if (panel === "quick") Sys.readBrightness();
@@ -52,7 +54,7 @@ ShellRoot {
     function openSettings() {
         panel = "";
         const open = ToplevelManager.toplevels.values.find(w => w.title === "Settings" && w.appId === "org.quickshell");
-        if (open) open.activate(); else settings.active = true;
+        if (open) Apps.show(open); else settings.active = true;
     }
     LazyLoader {
         id: settings
@@ -83,6 +85,7 @@ ShellRoot {
                 batteryLow: Sys.batteryLow
                 now: clock.date
                 onToggle: panel => root.toggle(panel)
+                onElsewhere: root.panel = ""
                 onAppPressed: id => { root.panel = ""; Apps.press(id); }
                 onAppClosed: id => Apps.closeAll(id)
                 onAppMenu: (id, x) => { root.panel = ""; root.menuApp = id; root.menuAt = x; root.panel = "app"; }
@@ -134,12 +137,14 @@ ShellRoot {
             name: Apps.entry(root.menuApp)?.name ?? "Settings"
             windows: open.map(w => w.title)
             running: open.length > 0
+            canMinimize: open.some(w => !Apps.isAway(w))
             pinned: Apps.isPinned(root.menuApp)
-            onPickWindow: index => { const w = open[index]; root.panel = ""; w.activate(); }
+            onPickWindow: index => { const w = open[index]; root.panel = ""; Apps.show(w); }
             onPick: what => {
                 const id = root.menuApp;
                 root.panel = "";
                 if (what === "open") Apps.launch(id);
+                if (what === "minimize") Apps.minimize(id);
                 if (what === "pin") Apps.pin(id);
                 if (what === "close") Apps.closeAll(id);
             }
@@ -152,6 +157,7 @@ ShellRoot {
         QuickCard {
             volume: Sys.volume
             muted: Sys.muted
+            soundIcon: Sys.soundIcon
             brightness: Sys.brightness
             bluetooth: Sys.bluetooth
             nightLight: Sys.nightLight
@@ -165,5 +171,6 @@ ShellRoot {
         }
     }
 
-    Switcher {}
+    Lock {}
+    Switcher { onStarted: root.panel = "" }
 }

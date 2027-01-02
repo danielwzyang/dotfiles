@@ -16,7 +16,10 @@ main() {
         echo "$want" > ~/.local/state/rice-installed
     fi
 
+    ./buttons.sh || echo "the window buttons did not build, send claude what it says above"
+
     hyprctl reload
+    hyprctl setcursor Bibata-Modern-Ice 24
     pkill -x noctalia || true
     pkill -x 'qs|quickshell' || true
     sleep 1

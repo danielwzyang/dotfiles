@@ -1,6 +1,6 @@
 -- hyprland: windows behave like on windows, see windows.lua
 -- bar, search, menus, alt+tab and settings are ours, see ../shell
--- clipboard, screenshots, lock and the volume popup are noctalia, see ../noctalia
+-- clipboard, screenshots and the volume popup are noctalia, see ../noctalia
 hl.on("hyprland.start", function()
     hl.exec_cmd("qs -c rice")
     hl.exec_cmd("noctalia")
@@ -30,6 +30,7 @@ hl.config({
         disable_splash_rendering = true,
         background_color = "rgba(000000ff)", -- the wallpaper
         focus_on_activate = true,
+        allow_session_lock_restore = true, -- a restarted shell can show the lock screen again
     },
 
     input = {
@@ -38,6 +39,8 @@ hl.config({
         float_switch_override_focus = 0,
         focus_on_close = 2, -- closing goes back to the window before it
     },
+
+    cursor = { no_warps = true }, -- the mouse stays where it is
 
     xwayland = { force_zero_scaling = true },
 })
@@ -59,7 +62,7 @@ hl.window_rule({
     name = "settings",
     match = { class = "org.quickshell" },
     float = true,
-    size = "860 620",
+    size = "860 660",
     center = true,
 })
 hl.window_rule({
@@ -71,8 +74,17 @@ hl.window_rule({
 -- until windows.lua has it
 hl.window_rule({ name = "no-line", match = { float = false }, border_size = 0, rounding = 0 })
 
--- there is no place to minimize to, so no button for it
-hl.exec_cmd("gsettings set org.gnome.desktop.wm.preferences button-layout ':maximize,close'")
+hl.env("XCURSOR_THEME", "Bibata-Modern-Ice")
+hl.env("XCURSOR_SIZE", "24")
+hl.exec_cmd("gsettings set org.gnome.desktop.wm.preferences button-layout ':minimize,maximize,close'")
+
+-- the window buttons, built by ../buttons.sh for exactly this hyprland
+local buttons = os.getenv("HOME") .. "/.local/state/rice-buttons/" .. hl.version() .. ".so"
+local built = io.open(buttons)
+if built then
+    built:close()
+    hl.plugin.load(buttons)
+end
 
 require("look")
 require("keys")
