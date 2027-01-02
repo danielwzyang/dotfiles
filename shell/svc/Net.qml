@@ -30,6 +30,7 @@ Singleton {
         failed = "";
         if (n.connected) { opened = opened === name ? "" : name; return; }
         opened = "";
+        if (n.school && !n.known) return Sys.more("wifi"); // wants a name too, gnome asks for it
         if (n.secure && !n.known) { asking = asking === name ? "" : name; return; }
         asking = "";
         joining = name;
@@ -71,7 +72,7 @@ Singleton {
                 const best = new Map();
                 for (const [use, name, signal, security] of seen.split("\n").filter(Boolean).map(root.cells)) {
                     if (!name?.trim()) continue;
-                    const n = { name, connected: use === "*", signal: +signal, secure: !!security && security !== "--", known: known.includes(name) };
+                    const n = { name, connected: use === "*", signal: +signal, secure: !!security && security !== "--", known: known.includes(name), school: /802\.1X/.test(security) };
                     const had = best.get(name);
                     if (!had || n.connected || (!had.connected && n.signal > had.signal)) best.set(name, n);
                 }

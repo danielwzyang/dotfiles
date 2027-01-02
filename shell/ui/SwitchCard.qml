@@ -16,6 +16,15 @@ Rectangle {
     implicitWidth: grid.width + 16
     implicitHeight: grid.height + 16
 
+    Rectangle {
+        x: 8 + root.current % Math.max(1, grid.columns) * 260
+        y: 8 + Math.floor(root.current / Math.max(1, grid.columns)) * 200
+        width: 256; height: 196
+        radius: Theme.r2
+        color: Theme.press
+        Behavior on x { enabled: root.opacity === 1; NumberAnimation { duration: Theme.fast; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
+        Behavior on y { enabled: root.opacity === 1; NumberAnimation { duration: Theme.fast; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
+    }
     Grid {
         id: grid
         x: 8; y: 8
@@ -29,7 +38,8 @@ Rectangle {
                 required property int index
                 width: 256; height: 196
                 radius: Theme.r2
-                open: index === root.current
+                readonly property bool mine: index === root.current
+                hoverable: !mine
                 onPressed: root.pick(index)
 
                 Rectangle {
@@ -44,7 +54,7 @@ Rectangle {
                     }
                 }
                 Image { x: 10; y: 166; width: 20; height: 20; sourceSize: Qt.size(40, 40); source: item.modelData.image }
-                Label { x: 38; y: 166; width: 208; height: 20; text: item.modelData.title; font.pixelSize: Theme.small; color: item.open ? Theme.fg : Theme.muted }
+                Label { x: 38; y: 166; width: 208; height: 20; text: item.modelData.title; font.pixelSize: Theme.small; color: item.mine ? Theme.fg : Theme.muted }
             }
         }
     }

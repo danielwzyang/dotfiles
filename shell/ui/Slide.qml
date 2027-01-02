@@ -8,6 +8,8 @@ Item {
     property string icon
     property real value: 0
     signal moved(real to)
+    property real shown: value
+    Behavior on shown { enabled: !area.pressed; NumberAnimation { duration: Theme.fast; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
     signal iconPressed()
 
     width: parent ? parent.width : 300
@@ -28,15 +30,16 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width; height: 4; radius: 2
             color: Theme.track
-            Rectangle { width: parent.width * root.value; height: 4; radius: 2; color: Theme.accent }
+            Rectangle { width: parent.width * root.shown; height: 4; radius: 2; color: Theme.accent }
         }
         Rectangle {
-            x: (track.width - width) * root.value
+            x: (track.width - width) * root.shown
             anchors.verticalCenter: parent.verticalCenter
             width: 14; height: 14; radius: 7
             color: Theme.fg
         }
         MouseArea {
+            id: area
             anchors.fill: parent
             function at(x) { root.moved(Math.max(0, Math.min(1, x / width))); }
             onPressed: e => at(e.x)

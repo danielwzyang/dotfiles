@@ -55,6 +55,9 @@ done
 echo "alt+tab opened: $seen, closed: $gone" | tee -a "$out/info.txt"
 hyprctl eval 'error(key_notes())' >> "$out/info.txt"
 
+for part in desktop/input-sources desktop/peripherals desktop/interface desktop/wm settings-daemon/plugins/media-keys settings-daemon/plugins/power mutter shell/keybindings; do
+    echo "== $part"; dconf dump "/org/gnome/$part/" || true
+done > "$out/gnome.txt"
 qs -c rice log > "$out/shell.log" 2>&1
 
 zip="$(dirname "$out")/rice-test.zip"

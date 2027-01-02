@@ -36,19 +36,33 @@ Card {
     }
     Rectangle { width: parent.width; height: 1; color: Theme.line }
     Item { width: 1; height: 8 }
-    Repeater {
-        model: root.results
-        Row36 {
-            required property var modelData
-            required property int index
-            height: 40
-            image: modelData.image ?? ""
-            icon: modelData.icon ?? ""
-            title: modelData.name
-            note: modelData.note || ""
-            open: index === root.current
-            onHoveredChanged: if (hovered) root.current = index
-            onPressed: root.launch(modelData.id)
+    Item {
+        visible: root.results.length > 0
+        width: parent.width; height: 7 * 40
+        Rectangle {
+            y: root.current * 40
+            width: parent.width; height: 40
+            radius: Theme.r1
+            color: Theme.press
+            Behavior on y { NumberAnimation { duration: 90; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
+        }
+        Column {
+            width: parent.width
+            Repeater {
+                model: root.results
+                Row36 {
+                    required property var modelData
+                    required property int index
+                    height: 40
+                    image: modelData.image ?? ""
+                    icon: modelData.icon ?? ""
+                    title: modelData.name
+                    note: modelData.note || ""
+                    hoverable: false
+                    onHoveredChanged: if (hovered) root.current = index
+                    onPressed: root.launch(modelData.id)
+                }
+            }
         }
     }
     Label { visible: !!field.text && !root.results.length; text: "Nothing found"; color: Theme.subtle; leftPadding: 12; height: 40 }

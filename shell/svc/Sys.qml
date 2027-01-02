@@ -102,6 +102,8 @@ Singleton {
         JsonAdapter { id: kept; property bool nightLight: true }
     }
 
+    // what our settings don't have. gnome's only open when they think they're in gnome
+    function more(page) { Quickshell.execDetached(["env", "XDG_CURRENT_DESKTOP=GNOME", "gnome-control-center", ...(page ? [page] : [])]); }
     function noctalia(args) { Quickshell.execDetached(["noctalia", "msg", ...args]); }
     signal lockAsked() // see ../Lock.qml
     Timer { id: sleepSoon; interval: 500; onTriggered: Quickshell.execDetached(["systemctl", "suspend"]) }

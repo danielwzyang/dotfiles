@@ -77,11 +77,23 @@ Singleton {
     readonly property var extras: [
         ["page:wifi", "wifi", "Wifi", "internet network"], ["page:bluetooth", "bluetooth", "Bluetooth", "headphones mouse"],
         ["page:sound", "volume-2", "Sound", "volume microphone speaker output"], ["page:display", "sun", "Display", "brightness night light eye comfort blue warm scale size refresh hz resolution screen"],
-        ["page:battery", "battery-5", "Battery", "power saver charge"], ["page:touchpad", "mouse-pointer-2", "Touchpad", "mouse scroll speed pointer"],
-        ["page:keys", "keyboard", "Shortcuts", "keys keyboard"], ["page:wifi", "settings", "Settings", "preferences"],
+        ["page:battery", "battery-5", "Battery", "power saver charge"], ["page:touchpad", "mouse-pointer-2", "Mouse and touchpad", "scroll speed pointer acceleration left handed"],
+        ["page:keys", "keyboard", "Keyboard", "keys shortcuts caps lock escape repeat"], ["page:wifi", "settings", "Settings", "preferences"],
+        ["more:", "settings", "More settings", "gnome printers users date time zone region language default apps accounts vpn accessibility about"],
         ["do:clipboard", "clipboard", "Clipboard history", "copy paste"], ["do:screenshot", "camera", "Screenshot", "capture snip"],
         ["do:lock", "lock", "Lock", ""], ["do:suspend", "moon-star", "Sleep", "suspend"], ["do:reboot", "rotate-ccw", "Restart", "reboot"],
         ["do:poweroff", "power", "Shut down", "power off"], ["do:logout", "log-out", "Log out", "sign out"]]
+
+    // 12*3.5 and the like, only numbers and signs get this far
+    function sum(text) {
+        if (!/^[\d\s.,()+*\/%^-]+$/.test(text) || !/\d\s*[+*\/%^-]\s*[\d(.-]/.test(text)) return [];
+        try {
+            const got = Function("return (" + text.replace(/,/g, "").replace(/\^/g, "**") + ")")();
+            if (!isFinite(got)) return [];
+            const said = String(+got.toPrecision(12));
+            return [{ id: "copy:" + said, icon: "calculator", name: said, note: "Enter copies it" }];
+        } catch (error) { return []; }
+    }
 
     function find(text) {
         const want = text.trim().toLowerCase();
@@ -95,14 +107,14 @@ Singleton {
         const mine = bar.map(b => b.id);
         const more = want.length < 2 ? [] : extras.map(([id, icon, name, words]) => ({ id, icon, name, note: id.startsWith("page:") ? "Settings" : "",
             s: name.toLowerCase().startsWith(want) ? 0 : (name + " " + words).toLowerCase().split(" ").some(w => w.startsWith(want)) ? 2 : 9 }));
-        return DesktopEntries.applications.values.filter(e => !e.noDisplay && e.id !== "org.gnome.Settings") // ours is the one here
+        return sum(text).concat(DesktopEntries.applications.values.filter(e => !e.noDisplay && e.id !== "org.gnome.Settings") // ours is the one here
             .map(e => ({ e, s: want ? score(e) : 0, p: mine.includes(e.id) ? mine.indexOf(e.id) : 99 }))
             .filter(x => x.s < 9)
             .sort((a, b) => a.s - b.s || a.p - b.p || a.e.name.localeCompare(b.e.name))
             .map(x => ({ id: x.e.id, name: x.e.name, image: image(x.e.id), note: "", s: x.s }))
             .concat(more.filter(x => x.s < 9))
             .sort((a, b) => a.s - b.s)
-            .slice(0, 7);
+            .slice(0, 7 - sum(text).length));
     }
 
     function track() {

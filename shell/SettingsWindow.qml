@@ -13,7 +13,7 @@ FloatingWindow {
     signal picked(string page)
     readonly property var pages: [
         ["wifi", "wifi", "Wifi"], ["bluetooth", "bluetooth", "Bluetooth"], ["sound", "volume-2", "Sound"],
-        ["display", "sun", "Display"], ["battery", "battery-5", "Battery"], ["touchpad", "mouse-pointer-2", "Touchpad"], ["keys", "keyboard", "Shortcuts"]]
+        ["display", "sun", "Display"], ["battery", "battery-5", "Battery"], ["touchpad", "mouse-pointer-2", "Mouse and touchpad"], ["keys", "keyboard", "Keyboard"]]
 
     title: "Settings"
     color: Theme.bg
@@ -39,6 +39,8 @@ FloatingWindow {
             }
         }
     }
+    // printers, users, time zone and the rest
+    Row36 { x: 12; width: 196; anchors { bottom: parent.bottom; bottomMargin: 12 } icon: "settings"; title: "More settings"; onPressed: Sys.more("") }
     Rectangle { x: 220; width: 1; height: parent.height; color: Theme.line }
 
     // the same top as every other window
@@ -218,16 +220,44 @@ FloatingWindow {
                 note: "60 Hz saves battery, 120 Hz moves smoother"
                 Choice { options: [["60", "60 Hz"], ["120", "120 Hz"]]; value: Desk.values.hz; onPicked: to => Desk.set("hz", to) }
             }
+            Option {
+                title: "Second screen"
+                note: "For a projector or monitor"
+                Choice { options: [["0", "More space"], ["1", "Same picture"]]; value: Desk.values.mirror; onPicked: to => Desk.set("mirror", to) }
+            }
         }
     }
 
     Component {
         id: touchpad
-        Group {
-            Option { title: "Pointer speed"; Item { width: 260; height: 40; Slide { icon: "mouse-pointer-2"; value: (Desk.speed + 1) / 2; onMoved: to => Desk.set("speed", (to * 2 - 1).toFixed(2)); onIconPressed: Desk.set("speed", "0") } } }
-            Option { title: "Natural scrolling"; note: "The page follows your fingers"; Toggle { on: Desk.values.natural === "1"; onPressed: Desk.set("natural", on ? "0" : "1") } }
-            Option { title: "Tap to click"; note: "Two fingers is a right click"; Toggle { on: Desk.values.tap === "1"; onPressed: Desk.set("tap", on ? "0" : "1") } }
+        Column {
+            spacing: 20
+            Group {
+                title: "Mouse"
+                Speed { key: "mspeed" }
+                Option { title: "Acceleration"; note: "A fast move goes further than a slow one"; Flip { key: "maccel" } }
+                Option {
+                    title: "Scroll speed"
+                    Choice { options: [["0.5", "Slow"], ["1", "Normal"], ["2", "Fast"]]; value: Desk.values.mscroll; onPicked: to => Desk.set("mscroll", to) }
+                }
+                Option { title: "Natural scrolling"; note: "The page follows the wheel, like on a phone"; Flip { key: "mnatural" } }
+                Option { title: "Left-handed"; note: "Swaps the left and right button"; Flip { key: "mleft" } }
+            }
+            Group {
+                title: "Touchpad"
+                Speed { key: "speed" }
+                Option { title: "Natural scrolling"; note: "The page follows your fingers"; Flip { key: "natural" } }
+                Option { title: "Tap to click"; note: "Two fingers is a right click"; Flip { key: "tap" } }
+            }
         }
+    }
+    component Flip: Toggle { property string key; on: Desk.values[key] === "1"; onPressed: Desk.set(key, on ? "0" : "1") }
+    component Speed: Option {
+        id: speed
+        property string key
+        title: "Pointer speed"
+        note: "Press the icon for normal"
+        Item { width: 260; height: 40; Slide { icon: "mouse-pointer-2"; value: (+Desk.values[speed.key] + 1) / 2; onMoved: to => Desk.set(speed.key, (to * 2 - 1).toFixed(2)); onIconPressed: Desk.set(speed.key, "0") } }
     }
 
     Component {
@@ -249,17 +279,32 @@ FloatingWindow {
 
     Component {
         id: keys
-        Group {
-            Repeater {
-                model: [["Search", "Super"], ["Switch windows", "Alt + Tab"], ["Overview", "Super + Tab"], ["Close", "Alt + F4 or Super + Q"],
-                    ["Side by side", "Super + Left or Right"], ["Fill the screen", "Super + Up"], ["Make it small, then minimize", "Super + Down"], ["Show the desktop", "Super + D"],
-                    ["Workspace 1 to 4", "Super + 1 to 4"], ["Move a window there", "Super + Shift + 1 to 4"], ["Clipboard history", "Super + V"],
-                    ["Area, window or screen", "Print or Super + Shift + S"], ["Copy or save it", "Ctrl + C or Ctrl + S"], ["Whole screen", "Shift + Print"], ["Files", "Super + E"], ["Lock", "Super + L"], ["Settings", "Super + I"]]
+        Column {
+            spacing: 20
+            Group {
                 Option {
-                    required property var modelData
-                    height: 36
-                    title: modelData[0]
-                    Label { text: parent.parent.modelData[1]; color: Theme.subtle }
+                    title: "Caps Lock key"
+                    Choice { options: [["escape", "Esc"], ["normal", "Caps Lock"]]; value: Desk.values.caps; onPicked: to => Desk.set("caps", to) }
+                }
+                Option {
+                    title: "Holding a key"
+                    note: "How soon and how fast it repeats"
+                    Choice { options: [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]]; value: Desk.values.hold; onPicked: to => Desk.set("hold", to) }
+                }
+            }
+            Group {
+                title: "Shortcuts"
+                Repeater {
+                    model: [["Search", "Super"], ["Switch windows", "Alt + Tab"], ["Overview", "Super + Tab"], ["Close", "Alt + F4 or Super + Q"],
+                        ["Side by side", "Super + Left or Right"], ["Fill the screen", "Super + Up"], ["Make it small, then minimize", "Super + Down"], ["Show the desktop", "Super + D"],
+                        ["Workspace 1 to 4", "Super + 1 to 4"], ["Move a window there", "Super + Shift + 1 to 4"], ["Clipboard history", "Super + V"],
+                        ["Area, window or screen", "Print or Super + Shift + S"], ["Copy or save it", "Ctrl + C or Ctrl + S"], ["Whole screen", "Shift + Print"], ["Files", "Super + E"], ["Lock", "Super + L"], ["Settings", "Super + I"], ["Screens", "Super + P"], ["Task manager", "Ctrl + Shift + Esc"]]
+                    Option {
+                        required property var modelData
+                        height: 36
+                        title: modelData[0]
+                        Label { text: parent.parent.modelData[1]; color: Theme.subtle }
+                    }
                 }
             }
         }

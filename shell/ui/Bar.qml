@@ -13,6 +13,10 @@ Rectangle {
     property string batteryIcon: "battery-5"
     property bool batteryLow: false
     property date now: new Date()
+    property string charge: "" // 82%
+    property bool tray: false // apps that only have an icon
+    property bool ready: false // nothing moves while it starts
+    Timer { interval: 1000; running: true; onTriggered: root.ready = true }
 
     signal toggle(string panel)
     signal elsewhere() // a press on the bar itself
@@ -20,6 +24,7 @@ Rectangle {
     signal appClosed(string id)
     signal appMenu(string id, real x)
     signal desktop()
+    signal soundTurned(int by) // the mouse wheel on the sound icon
 
     height: Theme.bar
     color: Theme.bg
@@ -27,8 +32,10 @@ Rectangle {
     Rectangle { width: parent.width; height: 1; color: Theme.line }
 
     Row {
-        anchors.centerIn: parent
+        x: (parent.width - width) / 2; anchors.verticalCenter: parent.verticalCenter
         spacing: 4
+        Behavior on x { enabled: root.ready; NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
+        add: Transition { enabled: root.ready; NumberAnimation { properties: "opacity,scale"; from: 0; to: 1; duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
 
         Press {
             width: 40; height: 40; radius: Theme.r2
@@ -38,11 +45,12 @@ Rectangle {
         }
 
         Repeater {
-            model: root.apps
+            model: root.apps.length
             Press {
-                required property var modelData
+                required property int index
+                readonly property var modelData: root.apps[index] ?? ({})
                 width: 40; height: 40; radius: Theme.r2
-                open: modelData.active
+                open: !!modelData.active
                 onPressed: root.appPressed(modelData.id)
                 onMiddlePressed: root.appClosed(modelData.id)
                 onRightPressed: root.appMenu(modelData.id, mapToItem(root, width / 2, 0).x)
@@ -51,16 +59,18 @@ Rectangle {
                     anchors.centerIn: parent
                     width: 28; height: 28
                     sourceSize: Qt.size(56, 56)
-                    source: parent.modelData.image
+                    source: parent.modelData.image ?? ""
                     scale: parent.down ? 0.88 : 1
                     Behavior on scale { NumberAnimation { duration: Theme.fast; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
                 }
                 Rectangle {
-                    visible: parent.modelData.running
+                    opacity: parent.modelData.running ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                     anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 1 }
                     width: parent.modelData.active ? 14 : 4; height: 2; radius: 1
                     color: parent.modelData.active ? Theme.accent : Theme.faint
-                    Behavior on width { NumberAnimation { duration: Theme.fast } }
+                    Behavior on width { NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
+                    Behavior on color { ColorAnimation { duration: Theme.slow } }
                 }
             }
         }
@@ -70,6 +80,13 @@ Rectangle {
         anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
         spacing: 4
 
+        Press {
+            visible: root.tray
+            width: 32; height: 36
+            open: root.open === "tray"
+            onPressed: root.toggle("tray")
+            Ic { anchors.centerIn: parent; name: "chevron-up"; rotation: root.open === "tray" ? 180 : 0; Behavior on rotation { NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } } }
+        }
         Press {
             width: wifiRow.implicitWidth + 20; height: 36
             open: root.open === "wifi"
@@ -83,14 +100,17 @@ Rectangle {
             }
         }
         Press {
-            width: 72; height: 36
+            width: quickRow.implicitWidth + 20; height: 36
             open: root.open === "quick"
             onPressed: root.toggle("quick")
+            WheelHandler { property real far: 0; onWheel: e => { far += e.angleDelta.y; if (Math.abs(far) >= 120) { root.soundTurned(far > 0 ? 1 : -1); far = 0; } } }
             Row {
+                id: quickRow
                 anchors.centerIn: parent
                 spacing: 10
                 Ic { anchors.verticalCenter: parent.verticalCenter; name: root.soundIcon; size: 20 }
                 Ic { anchors.verticalCenter: parent.verticalCenter; name: root.batteryIcon; size: 22; color: root.batteryLow ? Theme.warn : Theme.muted }
+                Label { visible: !!root.charge; anchors.verticalCenter: parent.verticalCenter; text: root.charge; color: root.batteryLow ? Theme.warn : Theme.muted; font { pixelSize: Theme.small; features: ({ "tnum": 1 }) } }
             }
         }
         Press {

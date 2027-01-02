@@ -3,12 +3,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// what hyprland should do: size, refresh rate, touchpad. kept in a file that ../hypr/look.lua reads
+// what hyprland should do: size, screens, mouse, touchpad, keyboard. kept in a file that ../hypr/look.lua reads
 Singleton {
     id: root
 
-    property var values: ({ scale: "2", hz: "120", speed: "0", natural: "1", tap: "1" })
-    readonly property real speed: +values.speed
+    property var values: ({ scale: "2", hz: "120", mirror: "0", speed: "0", natural: "1", tap: "1", mspeed: "0", maccel: "1", mscroll: "1", mnatural: "0", mleft: "0", caps: "escape", hold: "normal" })
 
     function set(key, to) {
         values = Object.assign({}, values, { [key]: String(to) });

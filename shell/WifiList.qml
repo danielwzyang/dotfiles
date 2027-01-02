@@ -30,37 +30,41 @@ Column {
                 onPressed: Net.pick(item.modelData)
                 Ic { visible: !parent.note && !!item.network.secure; anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } name: "lock"; size: 15; color: Theme.faint }
             }
-            Row {
-                visible: Net.opened === item.modelData
-                x: 36; height: 44; spacing: 6
-                Button { anchors.verticalCenter: parent.verticalCenter; text: "Disconnect"; onPressed: Net.leave(item.modelData) }
-                Button { anchors.verticalCenter: parent.verticalCenter; text: "Forget"; onPressed: Net.forget(item.modelData) }
-            }
-            Rectangle {
-                visible: Net.asking === item.modelData
-                x: 36; width: parent.width - 46; height: 36
-                radius: Theme.r1
-                color: Theme.bg
-                border { width: 1; color: Net.failed ? Theme.warn : Theme.accent }
-                onVisibleChanged: if (visible) { field.text = ""; field.forceActiveFocus(); }
-                TextInput {
-                    id: field
-                    anchors { fill: parent; leftMargin: 10; rightMargin: 40 }
-                    verticalAlignment: TextInput.AlignVCenter
-                    clip: true
-                    echoMode: eye.shown ? TextInput.Normal : TextInput.Password
-                    color: Theme.fg
-                    font { family: Theme.font; pixelSize: Theme.body }
-                    onAccepted: if (text) { Net.join(item.modelData, text); text = ""; }
+            Fold {
+                shown: Net.opened === item.modelData
+                Row {
+                    x: 36; height: 44; spacing: 6
+                    Button { anchors.verticalCenter: parent.verticalCenter; text: "Disconnect"; onPressed: Net.leave(item.modelData) }
+                    Button { anchors.verticalCenter: parent.verticalCenter; text: "Forget"; onPressed: Net.forget(item.modelData) }
                 }
-                Label { visible: !field.text; anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter } text: Net.failed || "Password, then Enter"; color: Theme.subtle }
-                Press {
-                    id: eye
-                    property bool shown: false
-                    anchors { right: parent.right; rightMargin: 3; verticalCenter: parent.verticalCenter }
-                    width: 30; height: 30
-                    onPressed: shown = !shown
-                    Ic { anchors.centerIn: parent; name: eye.shown ? "eye-off" : "eye" }
+            }
+            Fold {
+                shown: Net.asking === item.modelData
+                onShownChanged: if (shown) { field.text = ""; Qt.callLater(() => field.forceActiveFocus()); }
+                Rectangle {
+                    x: 36; width: parent.width - 46; height: 36
+                    radius: Theme.r1
+                    color: Theme.bg
+                    border { width: 1; color: Net.failed ? Theme.warn : Theme.accent }
+                    TextInput {
+                        id: field
+                        anchors { fill: parent; leftMargin: 10; rightMargin: 40 }
+                        verticalAlignment: TextInput.AlignVCenter
+                        clip: true
+                        echoMode: eye.shown ? TextInput.Normal : TextInput.Password
+                        color: Theme.fg
+                        font { family: Theme.font; pixelSize: Theme.body }
+                        onAccepted: if (text) { Net.join(item.modelData, text); text = ""; }
+                    }
+                    Label { visible: !field.text; anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter } text: Net.failed || "Password, then Enter"; color: Theme.subtle }
+                    Press {
+                        id: eye
+                        property bool shown: false
+                        anchors { right: parent.right; rightMargin: 3; verticalCenter: parent.verticalCenter }
+                        width: 30; height: 30
+                        onPressed: shown = !shown
+                        Ic { anchors.centerIn: parent; name: eye.shown ? "eye-off" : "eye" }
+                    }
                 }
             }
         }

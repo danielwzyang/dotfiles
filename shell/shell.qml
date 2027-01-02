@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Services.SystemTray
 import Quickshell.Wayland
 import "ui"
 import "svc"
@@ -38,6 +39,7 @@ ShellRoot {
     }
 
     GlobalShortcut { name: "search"; description: "Search"; onPressed: root.toggle("search") }
+    GlobalShortcut { name: "display"; description: "Screens"; onPressed: { root.page = "display"; root.openSettings(); } }
     GlobalShortcut { name: "settings"; description: "Settings"; onPressed: root.openSettings() }
 
     // what search can start: an app, a settings page or an action
@@ -45,6 +47,8 @@ ShellRoot {
         if (id === "do:screenshot") return shot.start(false);
         panel = "";
         if (id.startsWith("page:")) { page = id.slice(5); openSettings(); }
+        else if (id.startsWith("more:")) Sys.more(id.slice(5));
+        else if (id.startsWith("copy:")) Quickshell.execDetached(["wl-copy", id.slice(5)]);
         else if (id === "do:clipboard") toggle("clipboard");
         else if (id.startsWith("do:")) Sys.power(id.slice(3));
         else Apps.launch(id);
@@ -90,6 +94,9 @@ ShellRoot {
                 batteryIcon: Sys.batteryIcon
                 batteryLow: Sys.batteryLow
                 now: clock.date
+                charge: Sys.hasBattery ? Math.round(Sys.charge * 100) + "%" : ""
+                tray: SystemTray.items.values.length > 0
+                onSoundTurned: by => Sys.soundKey(by)
                 onToggle: panel => root.toggle(panel)
                 onElsewhere: root.panel = ""
                 onDesktop: { root.panel = ""; Apps.desktop(); }
@@ -120,7 +127,7 @@ ShellRoot {
             Loader {
                 focus: true
                 active: !!root.panel
-                sourceComponent: ({ search, wifi, quick, calendar, app: appMenu })[root.panel] ?? null
+                sourceComponent: ({ search, wifi, quick, calendar, tray, app: appMenu })[root.panel] ?? null
                 anchors.bottom: parent.bottom
                 // comes up a little, hyprland fades it in and out
                 transform: Translate { id: lift }
@@ -162,6 +169,7 @@ ShellRoot {
         }
     }
     Component { id: wifi; WifiCard {} }
+    Component { id: tray; TrayCard { onClose: root.panel = "" } }
     Component { id: calendar; CalendarCard { now: clock.date } }
     Component {
         id: quick
@@ -173,6 +181,8 @@ ShellRoot {
             bluetooth: Sys.bluetooth
             nightLight: Sys.nightLight
             battery: Sys.batteryText
+            song: Media.song
+            onMedia: what => Media.press(what)
             batteryIcon: Sys.batteryIcon
             onSetVolume: to => Sys.setVolume(to)
             onToggleMute: Sys.toggleMute()

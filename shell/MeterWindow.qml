@@ -32,6 +32,9 @@ PanelWindow {
     GlobalShortcut { name: "volume-down"; description: "Volume down"; onPressed: Sys.soundKey(-1) }
     GlobalShortcut { name: "volume-mute"; description: "Mute"; onPressed: Sys.soundKey(0) }
     GlobalShortcut { name: "mic-mute"; description: "Mute microphone"; onPressed: Sys.micKey() }
+    GlobalShortcut { name: "media-toggle"; description: "Play or pause"; onPressed: Media.press("toggle") }
+    GlobalShortcut { name: "media-next"; description: "Next song"; onPressed: Media.press("next") }
+    GlobalShortcut { name: "media-previous"; description: "Song before"; onPressed: Media.press("previous") }
     GlobalShortcut { name: "brightness-up"; description: "Brightness up"; onPressed: Sys.lightKey(1) }
     GlobalShortcut { name: "brightness-down"; description: "Brightness down"; onPressed: Sys.lightKey(-1) }
 }

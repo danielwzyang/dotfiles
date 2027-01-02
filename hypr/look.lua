@@ -1,13 +1,13 @@
--- what settings changes: size, refresh rate and touchpad, kept in ~/.local/state/rice-look
+-- what settings changes: size, screens, mouse, touchpad and keyboard, kept in ~/.local/state/rice-look
 -- settings calls `look()` after writing it
 local file = os.getenv("HOME") .. "/.local/state/rice-look"
 
 function look()
-    local v = { scale = "2", hz = "120", speed = "0", natural = "1", tap = "1" }
+    local v = { scale = "2", hz = "120", mirror = "0", speed = "0", natural = "1", tap = "1", mspeed = "0", maccel = "1", mscroll = "1", mnatural = "0", mleft = "0", caps = "escape", hold = "normal" }
     local f = io.open(file)
     if f then
         for line in f:lines() do
-            local key, value = line:match("^(%w+)=([%d%.%-]+)$")
+            local key, value = line:match("^(%w+)=([%w%.%-]+)$")
             if key then v[key] = value end
         end
         f:close()
@@ -15,16 +15,33 @@ function look()
 
     -- 3200x2000, at 2 it looks like 1600x1000
     hl.monitor({ output = "eDP-1", mode = "3200x2000@" .. v.hz, position = "0x0", scale = tonumber(v.scale) })
+    hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto", mirror = v.mirror == "1" and "eDP-1" or "" })
+
+    local hold = ({ slow = { 600, 20 }, normal = { 500, 30 }, fast = { 250, 45 } })[v.hold] or { 500, 30 }
     hl.config({
         input = {
+            kb_options = v.caps == "escape" and "caps:escape" or "",
+            repeat_delay = hold[1],
+            repeat_rate = hold[2],
+            -- any mouse, the touchpad gets its own below
+            sensitivity = tonumber(v.mspeed),
+            accel_profile = v.maccel == "1" and "adaptive" or "flat",
+            scroll_factor = tonumber(v.mscroll),
+            natural_scroll = v.mnatural == "1",
+            left_handed = v.mleft == "1",
             touchpad = {
                 natural_scroll = v.natural == "1",
                 tap_to_click = v.tap == "1",
                 clickfinger_behavior = true,
             },
-            sensitivity = tonumber(v.speed),
         },
     })
+    for _, device in ipairs(hl.get_devices()) do
+        local name = device.name or ""
+        if name:lower():find("touchpad") then
+            hl.device({ name = name, sensitivity = tonumber(v.speed), accel_profile = "adaptive", left_handed = false })
+        end
+    end
 end
 look()
-hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+hl.on("hyprland.start", function() look() end) -- the touchpad isn't there yet the first time

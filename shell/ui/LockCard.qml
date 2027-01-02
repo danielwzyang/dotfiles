@@ -16,6 +16,7 @@ Item {
     signal power(string what)
 
     property bool leaving: false // the power rows are open
+    NumberAnimation on opacity { from: 0; to: 1; duration: 300; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } }
 
     MouseArea { anchors.fill: parent; onPressed: { root.leaving = false; field.forceActiveFocus(); } }
 
@@ -91,7 +92,11 @@ Item {
         }
     }
     Card {
-        visible: root.leaving
+        opacity: root.leaving ? 1 : 0
+        visible: opacity > 0
+        enabled: root.leaving
+        transform: Translate { y: root.leaving ? 0 : 8; Behavior on y { NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } } }
+        Behavior on opacity { NumberAnimation { duration: Theme.fast } }
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: 16; bottomMargin: 64 }
         implicitWidth: 200
         Row36 { icon: "moon-star"; title: "Sleep"; onPressed: { root.leaving = false; root.power("suspend"); } }
