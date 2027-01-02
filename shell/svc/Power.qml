@@ -28,7 +28,8 @@ Singleton {
                 const all = got.apps.reduce((sum, a) => sum + a[1], 0) || 1;
                 root.apps = got.apps.slice(0, 5).filter(a => a[1] / all >= .01).map(([id, used]) => {
                     const fixed = { desktop: "The desktop itself", system: "The system" }[id];
-                    const entry = fixed ? null : Apps.entry(id);
+                    const program = id.replace(/-(server|bin)$/, "");
+                    const entry = fixed ? null : Apps.apps.find(e => e.command?.[0]?.split("/").pop() === program) ?? Apps.entry(id);
                     return { name: fixed ?? entry?.name ?? id, image: fixed ? "" : Apps.image(entry?.id ?? id), icon: id === "desktop" ? "app-window" : "settings", share: used / all };
                 });
             }
