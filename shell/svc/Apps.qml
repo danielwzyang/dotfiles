@@ -25,7 +25,7 @@ Singleton {
     // put away with the minimize button, see ../../hypr/windows.lua
     function isAway(w) { return /^special:min/.test(w.HyprlandToplevel.handle?.workspace?.name ?? ""); }
     // windows that are put away come last
-    readonly property var windows: recent.filter(here).sort((a, b) => isAway(a) - isAway(b))
+    readonly property var windows: { const mine = recent.filter(here); return [...mine.filter(w => !isAway(w)), ...mine.filter(isAway)]; }
     // a window in front of a full screen video still wants the taskbar
     readonly property bool overVideo: windows.some(w => w.fullscreen) && !!active && !active.fullscreen
 
@@ -113,15 +113,16 @@ Singleton {
             .sort((a, b) => a.s - b.s || a.p - b.p || a.e.name.localeCompare(b.e.name))
             .map(x => ({ id: x.e.id, name: x.e.name, image: image(x.e.id), note: "", s: x.s }))
             .concat(more.filter(x => x.s < 9))
-            .sort((a, b) => a.s - b.s)
+            .map((x, i) => Object.assign(x, { i })) // qml's sort mixes up equal ones in a long list
+            .sort((a, b) => a.s - b.s || a.i - b.i)
             .slice(0, 7 - sum(text).length));
     }
 
     function track() {
         const all = ToplevelManager.toplevels.values;
         const kept = recent.filter(w => all.includes(w));
-        const next = [...kept, ...all.filter(w => !kept.includes(w))];
-        if (active && next.includes(active)) next.sort((a, b) => (b === active) - (a === active));
+        let next = [...kept, ...all.filter(w => !kept.includes(w))];
+        if (active && next.includes(active)) next = [active, ...next.filter(w => w !== active)];
         recent = next;
     }
     onActiveChanged: track()

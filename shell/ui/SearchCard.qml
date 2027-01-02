@@ -8,6 +8,7 @@ Card {
     property var results: []
     property alias text: field.text
     property int current: 0
+    property var mouse: null // where it was last
     signal launch(string id)
     signal close()
 
@@ -60,7 +61,11 @@ Card {
                     title: modelData.name ?? ""
                     note: modelData.note || ""
                     hoverable: false
-                    onHoveredChanged: if (hovered) root.current = index
+                    // not when it opens under a mouse that is only lying there
+                    onMoved: at => {
+                        if (root.mouse && (at.x !== root.mouse.x || at.y !== root.mouse.y)) root.current = index;
+                        root.mouse = at;
+                    }
                     onPressed: root.launch(modelData.id)
                 }
             }
