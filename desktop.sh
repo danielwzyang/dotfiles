@@ -5,7 +5,7 @@ set -euo pipefail # end on fail
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 sudo dnf copr enable -y sdegler/hyprland # fedora dropped hyprland from its own repos
-sudo dnf install -y hyprland xdg-desktop-portal-hyprland noctalia vercel-geist-fonts \
+sudo dnf install -y hyprland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk noctalia vercel-geist-fonts \
     quickshell qt6-qtsvg brightnessctl grim
 sudo dnf install -y hyprland-devel gcc-c++ || echo "no hyprland-devel, so the window buttons stay as they are"
 
@@ -56,6 +56,15 @@ if ! have Bibata $bibata; then
 fi
 gsettings set org.gnome.desktop.interface cursor-theme Bibata-Modern-Ice
 gsettings set org.gnome.desktop.interface cursor-size 24
+
+# files and other newer apps don't read the two above outside gnome
+for version in 3.0 4.0; do
+    ini=~/.config/gtk-$version/settings.ini
+    mkdir -p "$(dirname "$ini")"
+    grep -qs '^\[Settings\]' "$ini" || echo '[Settings]' >> "$ini"
+    sed -i --follow-symlinks -e '/^gtk-icon-theme-name/d' -e '/^gtk-cursor-theme-name/d' \
+        -e '/^\[Settings\]/a gtk-icon-theme-name=Win11-dark\ngtk-cursor-theme-name=Bibata-Modern-Ice' "$ini"
+done
 
 # gnome terminal only draws its title bar in gnome unless told to
 if gsettings list-schemas | grep -qx org.gnome.Terminal.Legacy.Settings; then
