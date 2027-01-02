@@ -87,11 +87,19 @@ done
 if gsettings list-schemas | grep -qx org.gnome.Terminal.Legacy.Settings; then
     gsettings set org.gnome.Terminal.Legacy.Settings headerbar '@mb true'
 fi
-# alt is for alt+tab, not for firefox's menu bar
+# firefox: alt is for alt+tab and not for its menu bar
 for prefs in ~/.mozilla/firefox/*/prefs.js ~/.config/mozilla/firefox/*/prefs.js; do
     [ -e "$prefs" ] || continue
     user="$(dirname "$prefs")/user.js"
-    grep -qs menuAccessKeyFocuses "$user" || echo 'user_pref("ui.key.menuAccessKeyFocuses", false);' >> "$user"
+    touch "$user"
+    sed -i --follow-symlinks '/"ui\.key\.menuAccessKeyFocuses"\|"ui\.accentcolor\|"ui\.-moz-nativehyperlinktext"/d' "$user"
+    # and our softer blue instead of gnome's, for links in the address bar, checkboxes and so on
+    cat >> "$user" <<'EOF'
+user_pref("ui.key.menuAccessKeyFocuses", false);
+user_pref("ui.accentcolor", "#82b1f0");
+user_pref("ui.accentcolortext", "#141311");
+user_pref("ui.-moz-nativehyperlinktext", "#82b1f0");
+EOF
 done
 
 noctalia config validate
