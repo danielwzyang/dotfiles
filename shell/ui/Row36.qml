@@ -29,7 +29,7 @@ Press {
         source: root.image
     }
     Label {
-        anchors { left: parent.left; leftMargin: root.image ? 42 : 36; right: note.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+        anchors { left: parent.left; leftMargin: root.image || root.height > 36 ? 42 : 36; right: note.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
         text: root.title
     }
     Label {

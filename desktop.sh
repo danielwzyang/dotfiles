@@ -64,13 +64,16 @@ fi
 gsettings set org.gnome.desktop.interface cursor-theme Bibata-Modern-Ice
 gsettings set org.gnome.desktop.interface cursor-size 24
 
-# files and other newer apps don't read the two above outside gnome
+# same font as the bar and menus
+gsettings set org.gnome.desktop.interface font-name 'Geist 11'
+
+# files and other newer apps don't always read the ones above outside gnome
 for version in 3.0 4.0; do
     ini=~/.config/gtk-$version/settings.ini
     mkdir -p "$(dirname "$ini")"
     grep -qs '^\[Settings\]' "$ini" || echo '[Settings]' >> "$ini"
-    sed -i --follow-symlinks -e '/^gtk-icon-theme-name/d' -e '/^gtk-cursor-theme-name/d' \
-        -e '/^\[Settings\]/a gtk-icon-theme-name=Patel\ngtk-cursor-theme-name=Bibata-Modern-Ice' "$ini"
+    sed -i --follow-symlinks -e '/^gtk-icon-theme-name/d' -e '/^gtk-cursor-theme-name/d' -e '/^gtk-font-name/d' \
+        -e '/^\[Settings\]/a gtk-icon-theme-name=Patel\ngtk-cursor-theme-name=Bibata-Modern-Ice\ngtk-font-name=Geist 11' "$ini"
 done
 
 # gnome terminal only draws its title bar in gnome unless told to

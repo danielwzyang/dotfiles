@@ -94,7 +94,7 @@ Singleton {
         const mine = bar.map(b => b.id);
         const more = want.length < 2 ? [] : extras.map(([id, icon, name, words]) => ({ id, icon, name, note: id.startsWith("page:") ? "Settings" : "",
             s: name.toLowerCase().startsWith(want) ? 0 : (name + " " + words).toLowerCase().split(" ").some(w => w.startsWith(want)) ? 2 : 9 }));
-        return DesktopEntries.applications.values.filter(e => !e.noDisplay)
+        return DesktopEntries.applications.values.filter(e => !e.noDisplay && e.id !== "org.gnome.Settings") // ours is the one here
             .map(e => ({ e, s: want ? score(e) : 0, p: mine.includes(e.id) ? mine.indexOf(e.id) : 99 }))
             .filter(x => x.s < 9)
             .sort((a, b) => a.s - b.s || a.p - b.p || a.e.name.localeCompare(b.e.name))
