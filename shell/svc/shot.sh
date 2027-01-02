@@ -1,6 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 umask 077
+export OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 MAGICK_OCL_DEVICE=OFF # one thread is quicker here, the others only wait for each other
+if [ -e "$XDG_RUNTIME_DIR/rice-trace" ]; then # ../../test.py wants to see where the time goes
+    exec 2>>"$XDG_RUNTIME_DIR/rice-trace"
+    PS4='$EPOCHREALTIME '
+    set -x
+fi
 
 # hyprland can lose it while the screenshot bar closes, so look if it is there
 put() {

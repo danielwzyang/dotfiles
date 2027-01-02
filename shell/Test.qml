@@ -46,7 +46,6 @@ Scope {
     FrameAnimation { id: frames; property var times: []; onTriggered: if (currentFrame) times.push(Math.round(frameTime * 1000)) }
 
     readonly property var can: ({
-        probe: (path, to) => { Quickshell.execDetached(["python3", path, "probe", to]); }, // what a program of the shell can do
         pace: to => { Theme.pace = to; },
         time: () => { frames.times = []; frames.restart(); },
         timed: () => { frames.stop(); return frames.times; },

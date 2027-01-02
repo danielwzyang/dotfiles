@@ -264,6 +264,7 @@ def alt_tab():
     press("switch-done")
     check("alt+tab switches", until(lambda: focused() in ours and focused() != was))
     check("alt+tab closes", until(lambda: not shell.switching()))
+    time.sleep(0.07)
     press("switch-next")
     until(shell.switching)
     press("switch-stop")
@@ -291,7 +292,7 @@ def overview():
     until(lambda: window(two)["workspace"]["id"] == WORKSPACE)
     time.sleep(0.05)
     shell.sample("overview")
-    until(lambda: shell.overview()["open"] == 1)
+    until(lambda: shell.overview()["open"] == 1, 0.5)
     picture("overview", 0.15)
     shell.rest()
     time.sleep(0.1)
@@ -443,6 +444,8 @@ def clipboard():
         for name in names:
             if re.fullmatch(r"\d{4}-\d\d-\d\d \d\d-\d\d-\d\d\.png", name):
                 os.remove(f"{SHOTS}/{name}")
+    trace = f"{runtime}/rice-trace"
+    open(trace, "w").close()
     try:
         copy(f"rice test {mark}".encode(), "text/plain;charset=utf-8")
         check("the clipboard remembers", until(lambda: any(f"rice test {mark}" in line for line in history())))
@@ -454,12 +457,6 @@ def clipboard():
         snip("copy")
         check("ctrl+c copies the picture", until(lambda: size(run("wl-paste", "-t", "image/png")) == want, 4), f"{size(run('wl-paste', '-t', 'image/png'))} for {want}, has {say('wl-paste', '--list-types')}")
         check("ctrl+c saves no file", shots() == before)
-        if not results[-2][1]: # for why: the same from the shell, and by hand
-            shell.probe(os.path.realpath(__file__), f"{out}/copy-shell.txt")
-            time.sleep(1.5)
-            write("copy-shell-after.txt", f"{say('wl-paste', '--list-types')}")
-            by_hand = subprocess.run(["bash", "-x", f"{HERE}/shell/svc/shot.sh", "pick"], input="copy 200x160+400+400\n", stdout=subprocess.DEVNULL, stderr=open(f"{out}/copy.txt", "w"), text=True, timeout=5)
-            write("copy-after.txt", f"{by_hand.returncode} {say('wl-paste', '--list-types')}")
         for what, go in (("ctrl+s saves a file", lambda: snip("save")), ("shift+print saves the screen", lambda: press("screen"))):
             before = shots()
             go()
@@ -470,6 +467,7 @@ def clipboard():
             clean(new)
         extras()
     finally:
+        shutil.move(trace, f"{out}/screenshots.txt")
         if kept:
             copy(kept, kind)
         else:
@@ -504,7 +502,8 @@ def extras():
 
     press("emoji")
     check("super+. shows emoji", until(lambda: "\U0001f355" in shell.emoji("pizza")))
-    picture("emoji", part=middle(500, 480))
+    picture("emoji", 0.3, middle(500, 480))
+    check("and it stays open", shell.panel() == "emoji")
     shell.rest()
     check("typing emoji", shutil.which("wtype"), "no wtype")
 
@@ -652,12 +651,6 @@ def main():
         shutil.rmtree(top)
 
 
-if sys.argv[1:2] == ["probe"]: # started by the shell too, when copying from there doesn't work
-    with open(sys.argv[2], "w") as file:
-        subprocess.run(["bash", "-xc", """id -Z; env | grep -E '^(XDG|WAYLAND|TMP|HYPR|DISPLAY)' | sort
-            ps -eo pid,ppid,args | grep -E 'wl-|cliphist|qs|quickshell' | cut -c1-200
-            grim -g '0,0 40x40' "$1.png"; timeout 5 wl-copy --type image/png < "$1.png"; echo "$?"; wl-paste --list-types""", "-", sys.argv[2]], stdout=file, stderr=file)
-    sys.exit()
 if "HYPRLAND_INSTANCE_SIGNATURE" not in os.environ:
     sys.exit("this only works in hyprland")
 signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
