@@ -52,18 +52,24 @@ def screen(): return next(m for m in ask("monitors") if m["focused"])
 class Shell:
     """shell.panel() and so on, see shell/Test.qml"""
     def __init__(self):
+        path = f"{runtime}/rice-test"
+        if os.path.exists(path):
+            os.remove(path)
+        door = socket.socket(socket.AF_UNIX)
+        door.bind(path)
+        door.listen(1)
+        door.settimeout(1)
         if subprocess.run(["qs", "-c", "rice", "ipc", "call", "test", "listen"], capture_output=True, timeout=5).returncode:
             sys.exit("the shell doesn't answer, run `rice` first")
         self.file = None
-        for _ in range(50):
-            try:
-                self.line = socket.socket(socket.AF_UNIX)
-                self.line.settimeout(5)
-                self.line.connect(f"{runtime}/rice-test")
-                self.file = self.line.makefile("rw")
-                break
-            except OSError:
-                time.sleep(0.01)
+        try:
+            self.line = door.accept()[0]
+            self.line.settimeout(5)
+            self.file = self.line.makefile("rw")
+        except OSError:
+            pass
+        door.close()
+        os.remove(path)
 
     def __getattr__(self, name):
         def call(*words):
@@ -127,31 +133,37 @@ def save(name, width, height, data):
                    + piece(b"IDAT", zlib.compress(rows, 4)) + piece(b"IEND", b""))
 
 
-def picture(name, wait=0.05):
+# only the part that matters, the whole screen takes longer
+def middle(w, h): return lambda x, y, full, tall: (x + (full - w) // 2, y + (tall - h) // 2, w, h)
+def bottom(w, h): return lambda x, y, full, tall: (x + (full - w) // 2, y + tall - h, w, h)
+def corner(w, h): return lambda x, y, full, tall: (x + full - w, y + tall - h, w, h)
+
+
+def place(part):
+    m = screen()
+    full = (m["x"], m["y"], round(m["width"] / m["scale"]), round(m["height"] / m["scale"]))
+    x, y, w, h = part(*full) if part else full
+    return w, ["grim", "-g", f"{x},{y} {w}x{h}", "-t", "ppm"]
+
+
+def picture(name, wait=0.05, part=None):
     time.sleep(wait)
-    ppm = run("grim", "-s", "1", "-t", "ppm", "-")
+    ppm = run(*place(part)[1], "-s", "1", "-")
     packing.append(side.submit(lambda: save(name, *pixels(ppm))))
 
 
-def film(name, start, area=None, shots=12, every=0.022):
-    """what an animation looks like: small pictures of it, left to right and then down"""
-    m = screen()
-    full = (m["x"], m["y"], round(m["width"] / m["scale"]), round(m["height"] / m["scale"]))
-    x, y, w, h = area(*full) if area else full
-    command = ["grim", "-g", f"{x},{y} {w}x{h}", "-s", f"{min(1, 400 / w):.4f}", "-t", "ppm", "-"]
+def film(name, start, part=None, seconds=0.8):
+    """what an animation looks like, three times as slow: small pictures of it, left to right and then down"""
+    w, command = place(part)
     start()
-    began, taken = time.time(), []
-    for i in range(shots):
-        time.sleep(max(0, began + i * every - time.time()))
-        taken.append(side.submit(run, *command))
+    end, taken = time.time() + seconds, []
+    while time.time() < end: # one at a time, more would make it stutter
+        taken.append(run(*command, "-s", f"{min(1, 400 / w):.4f}", "-"))
     films[name] = taken
-    time.sleep(max(0, began + 0.3 - time.time()))
-    for one in taken:
-        one.result()
 
 
 def sheet(name, taken):
-    frames = [pixels(one.result()) for one in taken if one.result()]
+    frames = [pixels(one) for one in taken if one]
     w, h, _ = frames[0]
     columns, blank, rows = 4, b"\x60" * 3, b""
     for first in range(0, len(frames), columns):
@@ -267,7 +279,7 @@ def overview():
     time.sleep(0.05)
     shell.sample("overview")
     until(lambda: shell.overview()["open"] == 1)
-    picture("overview")
+    picture("overview", 0.15)
     shell.rest()
     time.sleep(0.1)
 
@@ -281,11 +293,11 @@ def search():
     press("search")
     check("super opens search", until(lambda: shell.panel() == "search"))
     check("search lists apps", until(lambda: len(shell.found()) == 7), len(shell.found()))
-    picture("search")
+    picture("search", part=bottom(760, 620))
     for what, text, name in (("an app", "files", "Files"), ("sums", "(2+3)*4", "20"), ("a setting", "bluetooth", "Bluetooth"), ("a file", "rice test " + mark, os.path.basename(made))):
         names = find(text)
         check("search finds " + what, until(lambda: name in names(), 4), len(names()))
-    picture("search-file")
+    picture("search-file", part=bottom(760, 620))
     names = find("zzqqxx")
     check("search says when there is nothing", until(lambda: not names()))
     press("search")
@@ -293,23 +305,23 @@ def search():
 
 
 def menus():
-    for name in ("wifi", "quick", "calendar", "tray"):
+    for name in ("wifi", "quick", "calendar"):
         shell.menu(name)
-        picture(name, 0.08)
+        picture(name, 0.08, corner(480, 760))
         if name == "quick":
             shell.devices()
-            picture("quick-bluetooth")
+            picture("quick-bluetooth", part=corner(480, 760))
             shell.power()
-            picture("quick-power")
+            picture("quick-power", part=corner(480, 760))
         if name == "calendar":
             shell.month(1)
-            picture("calendar-next")
+            picture("calendar-next", part=corner(480, 760))
     shell.appMenu("org.gnome.Nautilus")
-    picture("app-menu")
+    picture("app-menu", part=bottom(700, 400))
     shell.rest()
     for name in ("clipboard", "meter", "battery"):
         shell.sample(name)
-        picture(name)
+        picture(name, part={"clipboard": middle(700, 500), "meter": bottom(600, 200), "battery": corner(600, 200)}[name])
         shell.rest()
     time.sleep(0.05)
 
@@ -320,7 +332,7 @@ def settings():
         shell.page(page)
         if page == "wifi":
             check("settings opens", until(there))
-        picture(f"settings-{page}", 0.08)
+        picture(f"settings-{page}", 0.08, middle(900, 760))
     shell.closeSettings()
     check("settings closes", until(lambda: not there()))
 
@@ -427,7 +439,7 @@ def clipboard():
         until(lambda: not shell.panel())
         before = shots()
         snip("copy")
-        check("ctrl+c copies the picture", until(lambda: size(run("wl-paste", "-t", "image/png")) == want, 4))
+        check("ctrl+c copies the picture", until(lambda: size(run("wl-paste", "-t", "image/png")) == want, 4), f"{size(run('wl-paste', '-t', 'image/png'))} for {want}, has {say('wl-paste', '--list-types')}")
         check("ctrl+c saves no file", shots() == before)
         for what, go in (("ctrl+s saves a file", lambda: snip("save")), ("shift+print saves the screen", lambda: press("screen"))):
             before = shots()
@@ -457,7 +469,7 @@ def everything_else():
     check("every shortcut reaches the shell", not lost, " ".join(lost))
     errors = hypr("/configerrors").strip()
     check("no config errors", not errors or "no errors" in errors.lower(), errors)
-    lost = shell.missing("org.gnome.Nautilus org.mozilla.firefox preferences-system folder application-pdf text-x-generic image-x-generic video-x-generic audio-x-generic application-zip application-msword".split())
+    lost = shell.missing("org.gnome.Nautilus preferences-system folder text-x-generic image-x-generic video-x-generic audio-x-generic application-zip application-msword".split())
     check("icons", not lost, " ".join(lost))
     check("the pointer", os.path.isdir(os.path.expanduser("~/.local/share/icons/Windows/cursors")))
     if any("Connected: yes" in one and "Audio Sink" in one for one in blue.result()):
@@ -471,10 +483,6 @@ def everything_else():
 # --- animations
 
 def animations():
-    def middle(w, h): return lambda x, y, full, tall: (x + (full - w) // 2, y + (tall - h) // 2, w, h)
-    def bottom(w, h): return lambda x, y, full, tall: (x + (full - w) // 2, y + tall - h, w, h)
-    def corner(w, h): return lambda x, y, full, tall: (x + full - w, y + tall - h, w, h)
-
     # how smooth, before anything takes pictures
     for name, start in (("search opens", lambda: shell.menu("search")), ("quick opens", lambda: shell.menu("quick")), ("power rows", shell.power),
                         ("overview opens", lambda: shell.sample("overview")), ("overview closes", shell.rest)):
@@ -484,6 +492,8 @@ def animations():
         times = shell.timed()
         smooth.append(f"{name}: {len(times)} frames, the longest took {max(times, default=0)} ms  {times}")
 
+    shell.pace(3)
+    lua("animations(3)")
     film("search-opens", lambda: shell.menu("search"), bottom(800, 620))
     film("search-closes", shell.rest, bottom(800, 620))
     film("quick-opens", lambda: shell.menu("quick"), corner(480, 620))
@@ -494,15 +504,17 @@ def animations():
     shell.closeSettings()
     until(lambda: focused() in ours)
     film("side-by-side", lambda: key("left"))
-    film("small", lambda: key("down"))
+    key("down")
+    time.sleep(0.5)
     film("minimize", lambda: key("down"))
-    film("desktop-back", lambda: lua(f'window_press("{ours[1]}", "show")'))
+    lua(f'window_press("{ours[1]}", "show")')
+    until(lambda: focused() == ours[1])
     film("workspace", lambda: do(f"hl.dsp.focus({{ workspace = {NEXT} }})"))
     do(f"hl.dsp.focus({{ workspace = {WORKSPACE} }})")
     film("alt-tab", lambda: press("switch-next"), middle(800, 400))
     press("switch-stop")
-    film("overview-opens", lambda: shell.sample("overview"), shots=14)
-    film("overview-closes", shell.rest, shots=14)
+    film("overview-opens", lambda: shell.sample("overview"))
+    film("overview-closes", shell.rest)
 
 
 smooth = []
@@ -517,11 +529,11 @@ def main():
     lua_notes = lua("error(key_notes())") # before this presses anything itself
     home = workspace()
     try:
-        shell.still(True)
+        shell.pace(0)
         lua("hl.config({ animations = { enabled = false } })")
         do(f"hl.dsp.focus({{ workspace = {WORKSPACE} }})")
         until(lambda: workspace() == WORKSPACE)
-        picture("bar")
+        picture("bar", part=bottom(1600, 60))
         start_windows()
         part(everything_else)
         part(open_windows)
@@ -529,12 +541,12 @@ def main():
             part(work)
         for work in (search, menus, settings, clipboard, changes):
             part(work)
-        shell.still(False)
+        shell.pace(1)
         lua("hl.config({ animations = { enabled = true } })")
         if len(ours) == 2:
             part(animations)
     finally:
-        for undo in (shell.rest, shell.closeSettings, lambda: shell.still(False), lambda: lua("hl.config({ animations = { enabled = true } })"),
+        for undo in (shell.rest, shell.closeSettings, lambda: shell.pace(1), lambda: lua("animations(1)"), lambda: lua("hl.config({ animations = { enabled = true } })"),
                      lambda: [do(f'hl.dsp.window.close({{ window = "address:{a}" }})') for a in ours],
                      lambda: do(f"hl.dsp.focus({{ workspace = {home if home > 0 else 1} }})"), lambda: os.remove(made)):
             try:

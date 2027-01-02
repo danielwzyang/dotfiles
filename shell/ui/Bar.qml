@@ -18,6 +18,19 @@ Rectangle {
     property bool ready: false // nothing moves while it starts
     Timer { interval: 1000; running: true; onTriggered: root.ready = true }
 
+    // an icon stays the same item when another app opens or closes, a new one would flash
+    onAppsChanged: sync()
+    ListModel { id: icons }
+    function sync() {
+        const ids = apps.map(a => a.id);
+        for (let i = icons.count - 1; i >= 0; i--) if (!ids.includes(icons.get(i).key)) icons.remove(i);
+        ids.forEach((id, i) => {
+            let at = i;
+            while (at < icons.count && icons.get(at).key !== id) at++;
+            if (at === icons.count) icons.insert(i, { key: id }); else if (at !== i) icons.move(at, i, 1);
+        });
+    }
+
     signal toggle(string panel)
     signal elsewhere() // a press on the bar itself
     signal appPressed(string id)
@@ -45,10 +58,10 @@ Rectangle {
         }
 
         Repeater {
-            model: root.apps.length
+            model: icons
             Press {
-                required property int index
-                readonly property var modelData: root.apps[index] ?? ({})
+                required property string key
+                readonly property var modelData: root.apps.find(a => a.id === key) ?? ({})
                 width: 40; height: 40; radius: Theme.r2
                 open: !!modelData.active
                 onPressed: root.appPressed(modelData.id)

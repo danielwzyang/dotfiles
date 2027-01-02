@@ -111,11 +111,12 @@ Singleton {
             .map(e => ({ e, s: want ? score(e) : 0, p: mine.includes(e.id) ? mine.indexOf(e.id) : 99 }))
             .filter(x => x.s < 9)
             .sort((a, b) => a.s - b.s || a.p - b.p || a.e.name.localeCompare(b.e.name))
-            .map(x => ({ id: x.e.id, name: x.e.name, image: image(x.e.id), note: "", s: x.s }))
+            .map(x => ({ id: x.e.id, name: x.e.name, app: true, note: "", s: x.s }))
             .concat(more.filter(x => x.s < 9))
             .map((x, i) => Object.assign(x, { i })) // qml's sort mixes up equal ones in a long list
             .sort((a, b) => a.s - b.s || a.i - b.i)
-            .slice(0, 7 - sum(text).length));
+            .slice(0, 7 - sum(text).length))
+            .map(x => x.app ? Object.assign(x, { image: image(x.id) }) : x); // finding an icon takes a while
     }
 
     function track() {

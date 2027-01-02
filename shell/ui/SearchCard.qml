@@ -51,10 +51,11 @@ Card {
         Column {
             width: parent.width
             Repeater {
-                model: root.results.length
+                model: 7 // always the same rows, new ones would flash while you type
                 Row36 {
                     required property int index
                     readonly property var modelData: root.results[index] ?? ({})
+                    visible: index < root.results.length
                     height: 40
                     image: modelData.image ?? ""
                     icon: modelData.icon ?? ""

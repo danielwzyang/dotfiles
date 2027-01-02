@@ -5,7 +5,7 @@ import "ui"
 import "svc"
 
 // what ../test.py asks the shell to do and to tell, one line of json each way. a socket, because starting `qs ipc`
-// for every question takes longer than the answer. it is only there during a test
+// for every question takes longer than the answer. the test makes it
 Scope {
     id: root
     property var shell
@@ -19,7 +19,7 @@ Scope {
 
     IpcHandler {
         target: "test"
-        function listen(): void { server.active = true; }
+        function listen(): void { line.connected = true; }
         function ask(asked: string): string { return root.answer(asked); } // the slow way, if there is no socket
     }
     function answer(asked) {
@@ -28,32 +28,22 @@ Scope {
             return JSON.stringify({ got: can[name](...rest) ?? null });
         } catch (error) { return JSON.stringify({ wrong: String(error) }); }
     }
-    SocketServer {
-        id: server
+    Socket {
+        id: line
         path: Quickshell.env("XDG_RUNTIME_DIR") + "/rice-test"
-        handler: Socket {
-            id: line
-            onConnectedChanged: if (!connected) Qt.callLater(root.stop)
-            parser: SplitParser {
-                onRead: asked => {
-                    line.write(root.answer(asked) + "\n");
-                    line.flush();
-                }
-            }
-        }
+        onConnectedChanged: if (!connected) root.stop()
+        parser: SplitParser { onRead: asked => { line.write(root.answer(asked) + "\n"); line.flush(); } }
     }
-
     function stop() { // also when the test was killed
-        Theme.still = false;
+        Theme.pace = 1;
         frames.stop();
-        server.active = false;
     }
 
     // how evenly the frames come while something moves
     FrameAnimation { id: frames; property var times: []; onTriggered: if (currentFrame) times.push(Math.round(frameTime * 1000)) }
 
     readonly property var can: ({
-        still: on => { Theme.still = on; },
+        pace: to => { Theme.pace = to; },
         time: () => { frames.times = []; frames.restart(); },
         timed: () => { frames.stop(); return frames.times; },
         panel: () => shell.panel,
