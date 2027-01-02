@@ -605,6 +605,7 @@ def animations():
         time.sleep(0.32)
         times = shell.timed()
         smooth.append(f"{name}: {len(times)} frames, the longest took {max(times, default=0)} ms  {times}")
+    shell.rest()
     smooth.append(f"finding the first apps takes {shell.finding()} ms")
 
     shell.pace(3)
