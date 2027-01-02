@@ -21,6 +21,7 @@ empty() { hyprctl dispatch 'hl.dsp.focus({ workspace = 9 })' >/dev/null; }
 ipc switch next; shot switch; ipc switch stop
 
 empty; shot bar
+ipc overview sample; shot overview; ipc overview close
 for panel in search wifi quick calendar; do
     ipc panel toggle "$panel"; shot "$panel" 0.8
     ipc panel toggle "$panel"; sleep 0.2

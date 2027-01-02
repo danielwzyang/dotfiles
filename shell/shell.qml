@@ -17,8 +17,14 @@ ShellRoot {
     property real menuAt: 0
 
     function toggle(name) { panel = panel === name ? "" : name; }
+    function overview() {
+        if (lock.locked) return;
+        switcher.windows = [];
+        toggle("overview");
+    }
+    GlobalShortcut { name: "overview"; description: "Overview"; onPressed: root.overview() }
     // going to another window or workspace closes what is open
-    Connections { target: Hyprland; function onActiveToplevelChanged() { if (Hyprland.activeToplevel) root.panel = ""; } function onFocusedWorkspaceChanged() { root.panel = ""; } }
+    Connections { target: Hyprland; function onActiveToplevelChanged() { if (Hyprland.activeToplevel && root.panel !== "overview") root.panel = ""; } function onFocusedWorkspaceChanged() { if (root.panel !== "overview") root.panel = ""; } }
     onPanelChanged: {
         if (panel === "wifi") Net.refresh();
         if (panel === "quick") Sys.readBrightness();
@@ -95,7 +101,7 @@ ShellRoot {
 
     // one see-through layer over the screen holds the open panel, a press outside closes it
     PanelWindow {
-        visible: !!root.panel
+        visible: !!root.panel && root.panel !== "overview"
         anchors { left: true; right: true; top: true; bottom: true }
         color: "transparent"
         WlrLayershell.namespace: "rice-panel"
@@ -171,6 +177,12 @@ ShellRoot {
         }
     }
 
-    Lock {}
-    Switcher { onStarted: root.panel = "" }
+    IpcHandler {
+        target: "overview"
+        function sample(): void { if (!lock.locked) { grid.sample = true; root.panel = "overview"; } }
+        function close(): void { root.panel = ""; }
+    }
+    Overview { id: grid; visible: root.panel === "overview"; onClose: root.panel = "" }
+    Lock { id: lock; onLockedChanged: if (locked) root.panel = "" }
+    Switcher { id: switcher; onStarted: root.panel = "" }
 }

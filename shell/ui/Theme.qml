@@ -3,6 +3,7 @@ import QtQuick
 
 // patel's tokens (patel.css), with its own blue as the accent
 QtObject {
+    readonly property color black: "#000000"
     readonly property color bg: "#141311"
     readonly property color surface: "#1b1a17"
     readonly property color raised: "#24221e"

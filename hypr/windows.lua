@@ -197,16 +197,25 @@ hl.on("window.open", adopt)
 local moving = false
 local function away(w) return w and w.workspace and tonumber((w.workspace.name or ""):match("^special:min(%d+)$")) end
 -- its dialogs go along
-local function send(w, workspace)
+local function send(w, workspace, resize)
     local all = { w }
     for _, o in ipairs(hl.get_workspace_windows(w.workspace)) do
         if o.pid == w.pid and o.address ~= w.address and not known(o) then all[#all + 1] = o end
     end
-    moving = true
+    moving = not resize
     for _, o in ipairs(all) do
         run(hl.dsp.window.move({ workspace = workspace, follow = false, window = ref(o.address) }))
     end
     moving = false
+end
+function window_to(address, n)
+    if type(n) ~= "number" or n % 1 ~= 0 or n < 1 or n > 4 then return end
+    local w = get(address)
+    if not w or not w.workspace then return end
+    local home = away(w)
+    if (home or w.workspace.id) == n then return end
+    -- a normal move also needs the move handler to fill both halves
+    send(w, home and "special:min" .. n or n, not home)
 end
 function windows.minimize(w)
     if not w or not known(w) or away(w) or w.fullscreen ~= 0 or w.workspace.id < 1 then return end

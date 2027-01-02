@@ -62,6 +62,7 @@ hl.bind("ALT + SHIFT + Tab", switch("switch-previous"), { repeating = true })
 hl.bind("ALT + Escape", shell("switch-stop"))
 
 hl.bind("ALT + F4", hl.dsp.window.close())
+super("Tab", shell("overview"))
 super("Q", hl.dsp.window.close())
 super("V", noctalia("panel-toggle clipboard"))
 super("L", shell("lock"))

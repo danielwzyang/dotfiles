@@ -12,6 +12,7 @@ import "svc"
 Scope {
     id: root
 
+    readonly property bool locked: session.locked
     property bool checking: false
     property string wrong: ""
     property string typed: ""
