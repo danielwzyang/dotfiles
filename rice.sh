@@ -9,7 +9,7 @@ main() {
 
     # only asks for the password when there is something new to install
     local want
-    want="$(sha256sum < desktop.sh)"
+    want="$(cat desktop.sh icons/index.theme icons/places/*.svg hypr/buttons/icons/*.svg | sha256sum)"
     if [ "$(cat ~/.local/state/rice-installed 2>/dev/null)" != "$want" ]; then
         ./desktop.sh
         mkdir -p ~/.local/state

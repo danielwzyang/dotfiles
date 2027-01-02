@@ -33,20 +33,27 @@ icons=~/.local/share/icons
 mkdir -p "$icons"
 have() { [ "$(cat "$icons/$1.version" 2>/dev/null)" = "$2" ]; }
 
-# windows 11 icons, github.com/yeyushengfan258/Win11-icon-theme (gpl-3)
-win11=a5b460a407da143b32f19a503d7fcebb3edf2371
-if ! have Win11 $win11; then
+# flat and simple icons, github.com/vinceliuice/Colloid-icon-theme (gpl-3)
+colloid=ceac6608ecd0e40025cbc2ebbd32bf0e0f4ebc6a
+if ! have Colloid $colloid; then
     tmp="$(mktemp -d)"
-    curl -fL "https://github.com/yeyushengfan258/Win11-icon-theme/archive/$win11.tar.gz" | tar xz -C "$tmp" --strip-components=1
+    curl -fL "https://github.com/vinceliuice/Colloid-icon-theme/archive/$colloid.tar.gz" | tar xz -C "$tmp" --strip-components=1
     bash "$tmp/install.sh" -d "$icons"
-    # its okular is outlook's picture, so that one is papirus' (gpl-3)
-    curl -fL "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-icon-theme/e37bfc3183379430e26bf46769c7e8cd715a8c10/Papirus/64x64/apps/okular.svg" -o "$icons/Win11/apps/scalable/okular.svg"
-    # one square and two squares, easier to tell apart than its own
-    cp "$dir"/hypr/buttons/icons/*.svg "$icons/Win11-dark/actions/symbolic/"
-    echo $win11 > "$icons/Win11.version"
+    echo $colloid > "$icons/Colloid.version"
     rm -rf "$tmp"
 fi
-gsettings set org.gnome.desktop.interface icon-theme Win11-dark
+# our folders and window buttons, everything else comes from colloid
+rm -rf "$icons/Patel"
+mkdir -p "$icons/Patel/apps"
+cp -r "$dir/icons/index.theme" "$dir/icons/places" "$icons/Patel/"
+cp -r "$dir/hypr/buttons/icons" "$icons/Patel/actions"
+for name in org.gnome.Nautilus system-file-manager; do ln -s ../places/folder.svg "$icons/Patel/apps/$name.svg"; done
+ln -s folder.svg "$icons/Patel/places/inode-directory.svg"
+gsettings set org.gnome.desktop.interface icon-theme Patel
+# the packs from before
+for old in Win11 Fluent; do
+    if [ -e "$icons/$old.version" ]; then rm -rf "$icons/$old" "$icons/$old"-{dark,light} "$icons/$old.version"; fi
+done
 
 # a white rounded pointer, github.com/ful1e5/Bibata_Cursor (gpl-3)
 bibata=v2.0.7
@@ -63,7 +70,7 @@ for version in 3.0 4.0; do
     mkdir -p "$(dirname "$ini")"
     grep -qs '^\[Settings\]' "$ini" || echo '[Settings]' >> "$ini"
     sed -i --follow-symlinks -e '/^gtk-icon-theme-name/d' -e '/^gtk-cursor-theme-name/d' \
-        -e '/^\[Settings\]/a gtk-icon-theme-name=Win11-dark\ngtk-cursor-theme-name=Bibata-Modern-Ice' "$ini"
+        -e '/^\[Settings\]/a gtk-icon-theme-name=Patel\ngtk-cursor-theme-name=Bibata-Modern-Ice' "$ini"
 done
 
 # gnome terminal only draws its title bar in gnome unless told to

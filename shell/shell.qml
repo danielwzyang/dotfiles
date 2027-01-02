@@ -1,4 +1,4 @@
-//@ pragma IconTheme Win11-dark
+//@ pragma IconTheme Patel
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
