@@ -1,0 +1,7 @@
+# hyprland's own, fedora's package leaves it out. hyprland starts and stops it by itself
+[Unit]
+Description=Hyprland session
+BindsTo=graphical-session.target
+Wants=graphical-session-pre.target
+After=graphical-session-pre.target
+PropagatesStopTo=graphical-session.target

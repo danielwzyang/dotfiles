@@ -24,6 +24,18 @@ link "$dir/noctalia/config.toml" ~/.config/noctalia/config.toml
 link "$dir/noctalia/palettes" ~/.config/noctalia/palettes
 sudo ln -sfn "$dir/rice.sh" /usr/local/bin/rice # zsh doesn't look in ~/.local/bin
 
+# without it portals don't start: no screen sharing, and apps pick files the old way
+if [ ! -e /usr/lib/systemd/user/hyprland-session.target ]; then
+    mkdir -p ~/.config/systemd/user
+    cp "$dir/hypr/session/hyprland-session.target" ~/.config/systemd/user/
+    systemctl --user daemon-reload
+fi
+if [ ! -e /usr/share/xdg-desktop-portal/hyprland-portals.conf ]; then
+    mkdir -p ~/.config/xdg-desktop-portal
+    printf '[preferred]\ndefault=hyprland;gtk\n' > ~/.config/xdg-desktop-portal/hyprland-portals.conf
+fi
+if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then systemctl --user start hyprland-session.target; fi
+
 # left from the old bar
 rm -f ~/.config/noctalia/pinned.toml
 if [ -L ~/.config/noctalia/plugins ]; then rm ~/.config/noctalia/plugins; fi
