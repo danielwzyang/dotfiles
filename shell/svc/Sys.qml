@@ -23,6 +23,24 @@ Singleton {
     function setVolume(to) { if (speaker) { speaker.muted = false; speaker.volume = to; } }
     function toggleMute() { if (speaker) speaker.muted = !speaker.muted; }
 
+    signal level(string icon, real value)
+    function soundKey(by) {
+        if (!speaker) return;
+        if (by) setVolume(Math.max(0, Math.min(1, volume + by * .05)));
+        else toggleMute();
+        level(soundIcon, muted ? 0 : volume);
+    }
+    function micKey() {
+        if (!mic) return;
+        mic.muted = !mic.muted;
+        level(mic.muted ? "mic-off" : "mic", mic.muted ? 0 : Math.min(1, mic.volume));
+    }
+    function lightKey(by) {
+        if (!brightness) return;
+        setBrightness(Math.min(1, brightness + by * .05));
+        level("sun", brightness);
+    }
+
     readonly property var battery: UPower.displayDevice
     readonly property bool hasBattery: battery?.isPresent ?? false
     readonly property real charge: battery?.percentage ?? 0

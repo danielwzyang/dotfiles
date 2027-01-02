@@ -18,10 +18,14 @@ shot() { sleep "${2:-0.5}"; grim "$out/$1.png"; }
 before="$(hyprctl activeworkspace -j | grep -oE '"id": *-?[0-9]+' | head -1 | grep -oE '\-?[0-9]+$')"
 empty() { hyprctl dispatch 'hl.dsp.focus({ workspace = 9 })' >/dev/null; }
 
+ipc clipboard test true || exit 1
+trap 'ipc clipboard test false' EXIT
 ipc switch next; shot switch; ipc switch stop
 
 empty; shot bar
 ipc overview sample; shot overview; ipc overview close
+ipc clipboard sample; shot clipboard; ipc clipboard close
+ipc meter sample; shot meter; sleep 1.1
 for panel in search wifi quick calendar; do
     ipc panel toggle "$panel"; shot "$panel" 0.8
     ipc panel toggle "$panel"; sleep 0.2

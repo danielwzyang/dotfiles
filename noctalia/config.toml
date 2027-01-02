@@ -1,6 +1,7 @@
-# noctalia does what ../shell doesn't yet: clipboard, screenshots, night light, volume popup
+# night light, polkit, do not disturb and screen off
 
 [shell]
+clipboard_enabled = false
 font_family = "Geist"
 time_format = "{:%-I:%M %p}"
 polkit_agent = true
@@ -34,6 +35,8 @@ enabled = false
 position = "bottom_center"
 
 [osd.kinds]
+volume = false
+brightness = false
 dnd = false
 
 # notifications stay off

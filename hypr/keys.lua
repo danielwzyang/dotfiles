@@ -2,7 +2,6 @@
 local windows = require("windows")
 
 local function shell(name) return hl.dsp.global("quickshell:" .. name) end
-local function noctalia(cmd) return hl.dsp.exec_cmd("noctalia msg " .. cmd) end
 
 -- letting go is watched with a timer: binds on letting go of super or alt don't always fire.
 -- a new press of the same kind ends the old watch, so nothing can get stuck
@@ -64,7 +63,7 @@ hl.bind("ALT + Escape", shell("switch-stop"))
 hl.bind("ALT + F4", hl.dsp.window.close())
 super("Tab", shell("overview"))
 super("Q", hl.dsp.window.close())
-super("V", noctalia("panel-toggle clipboard"))
+super("V", shell("clipboard"))
 super("L", shell("lock"))
 super("comma", shell("settings"))
 super("I", shell("settings"))
@@ -88,9 +87,9 @@ hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- screenshots
-hl.bind("Print", noctalia("screenshot-region"))
-hl.bind("SHIFT + Print", noctalia("screenshot-fullscreen"))
-super("SHIFT + S", noctalia("screenshot-region"))
+hl.bind("Print", shell("screenshot"))
+hl.bind("SHIFT + Print", shell("screen"))
+super("SHIFT + S", shell("screenshot"))
 
 -- workspaces, out of the way until wanted
 for i = 1, 4 do
@@ -101,10 +100,10 @@ hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
 -- laptop keys
 local held = { locked = true, repeating = true }
-hl.bind("XF86AudioRaiseVolume", noctalia("volume-up"), held)
-hl.bind("XF86AudioLowerVolume", noctalia("volume-down"), held)
-hl.bind("XF86AudioMute", noctalia("volume-mute"), { locked = true })
-hl.bind("XF86AudioMicMute", noctalia("mic-mute"), { locked = true })
-hl.bind("XF86MonBrightnessUp", noctalia("brightness-up"), held)
-hl.bind("XF86MonBrightnessDown", noctalia("brightness-down"), held)
+hl.bind("XF86AudioRaiseVolume", shell("volume-up"), held)
+hl.bind("XF86AudioLowerVolume", shell("volume-down"), held)
+hl.bind("XF86AudioMute", shell("volume-mute"), { locked = true })
+hl.bind("XF86AudioMicMute", shell("mic-mute"), { locked = true })
+hl.bind("XF86MonBrightnessUp", shell("brightness-up"), held)
+hl.bind("XF86MonBrightnessDown", shell("brightness-down"), held)
 hl.bind("switch:on:Lid Switch", shell("lock"), { locked = true })

@@ -16,7 +16,7 @@ ShellRoot {
     property string menuApp: "" // the app whose menu is open, and where its icon is
     property real menuAt: 0
 
-    function toggle(name) { panel = panel === name ? "" : name; }
+    function toggle(name) { if (lock.locked) return; panel = panel === name ? "" : name; }
     function overview() {
         if (lock.locked) return;
         switcher.windows = [];
@@ -42,10 +42,10 @@ ShellRoot {
 
     // what search can start: an app, a settings page or an action
     function launch(id) {
+        if (id === "do:screenshot") return shot.start(false);
         panel = "";
         if (id.startsWith("page:")) { page = id.slice(5); openSettings(); }
-        else if (id === "do:clipboard") Sys.noctalia(["panel-toggle", "clipboard"]);
-        else if (id === "do:screenshot") Sys.noctalia(["screenshot-region"]);
+        else if (id === "do:clipboard") toggle("clipboard");
         else if (id.startsWith("do:")) Sys.power(id.slice(3));
         else Apps.launch(id);
     }
@@ -101,7 +101,7 @@ ShellRoot {
 
     // one see-through layer over the screen holds the open panel, a press outside closes it
     PanelWindow {
-        visible: !!root.panel && root.panel !== "overview"
+        visible: !!root.panel && !["overview", "clipboard", "sample"].includes(root.panel)
         anchors { left: true; right: true; top: true; bottom: true }
         color: "transparent"
         WlrLayershell.namespace: "rice-panel"
@@ -183,6 +183,21 @@ ShellRoot {
         function close(): void { root.panel = ""; }
     }
     Overview { id: grid; visible: root.panel === "overview"; onClose: root.panel = "" }
+    property bool testing: false
+    GlobalShortcut { name: "clipboard"; description: "Clipboard"; onPressed: root.toggle("clipboard") }
+    IpcHandler {
+        target: "clipboard"
+        function test(on: bool): void { root.testing = on; root.panel = ""; }
+        function sample(): void { if (!lock.locked) root.panel = "sample"; }
+        function close(): void { root.panel = ""; }
+    }
+    Clipboard {
+        visible: root.panel === "clipboard" || sample
+        sample: root.panel === "sample" || (root.testing && root.panel === "clipboard")
+        onCancel: root.panel = ""
+    }
+    Screenshot { id: shot; locked: lock.locked; onFrozen: { root.panel = ""; switcher.windows = []; } }
+    MeterWindow {}
     Lock { id: lock; onLockedChanged: if (locked) root.panel = "" }
     Switcher { id: switcher; onStarted: root.panel = "" }
 }

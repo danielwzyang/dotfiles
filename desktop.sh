@@ -6,7 +6,7 @@ dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 sudo dnf copr enable -y sdegler/hyprland # fedora dropped hyprland from its own repos
 sudo dnf install -y hyprland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk noctalia vercel-geist-fonts \
-    quickshell qt6-qtsvg brightnessctl grim
+    quickshell qt6-qtsvg brightnessctl grim wl-clipboard cliphist ImageMagick
 sudo dnf install -y hyprland-devel gcc-c++ || echo "no hyprland-devel, so the window buttons stay as they are"
 
 # symlink, moving any real file or folder out of the way first

@@ -1,6 +1,6 @@
 -- hyprland: windows behave like on windows, see windows.lua
 -- bar, search, menus, alt+tab and settings are ours, see ../shell
--- clipboard, screenshots and the volume popup are noctalia, see ../noctalia
+-- noctalia handles night light, polkit, do not disturb and screen off
 hl.on("hyprland.start", function()
     hl.exec_cmd("qs -c rice")
     hl.exec_cmd("noctalia")

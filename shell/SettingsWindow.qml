@@ -247,8 +247,8 @@ FloatingWindow {
             Repeater {
                 model: [["Search", "Super"], ["Switch windows", "Alt + Tab"], ["Overview", "Super + Tab"], ["Close", "Alt + F4 or Super + Q"],
                     ["Side by side", "Super + Left or Right"], ["Fill the screen", "Super + Up"], ["Make it small, then minimize", "Super + Down"], ["Show the desktop", "Super + D"],
-                    ["Workspace 1 to 4", "Super + 1 to 4"], ["Move a window there", "Super + Shift + 1 to 4"], ["Clipboard", "Super + V"],
-                    ["Screenshot", "Print or Super + Shift + S"], ["Whole screen", "Shift + Print"], ["Files", "Super + E"], ["Lock", "Super + L"], ["Settings", "Super + I"]]
+                    ["Workspace 1 to 4", "Super + 1 to 4"], ["Move a window there", "Super + Shift + 1 to 4"], ["Clipboard history", "Super + V"],
+                    ["Area, window or screen", "Print or Super + Shift + S"], ["Whole screen", "Shift + Print"], ["Files", "Super + E"], ["Lock", "Super + L"], ["Settings", "Super + I"]]
                 Option {
                     required property var modelData
                     height: 36
