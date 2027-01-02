@@ -9,7 +9,6 @@ Item {
     property bool checking: false
     property string wrong: ""
     property string text: ""
-    property string picture: ""
     property string battery: ""
     property string batteryIcon: "battery-5"
     signal typed(string text)
@@ -33,8 +32,6 @@ Item {
         }
         Label { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.now, "dddd, MMMM d"); color: Theme.muted; font.pixelSize: 17 }
         Item { width: 1; height: 48 }
-        Face { visible: !!root.picture; anchors.horizontalCenter: parent.horizontalCenter; size: 88; picture: root.picture }
-        Item { visible: !!root.picture; width: 1; height: 20 }
 
         Rectangle {
             width: parent.width; height: 44

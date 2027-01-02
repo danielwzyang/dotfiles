@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// who is logged in: name and picture, for the account page and the lock screen
+// who is logged in: name and picture, for the account page. not on the lock screen, he wants it only where he logs in
 Singleton {
     id: root
     property var it: ({}) // name, user, language, picture, auto

@@ -32,7 +32,7 @@ Column {
         Option {
             height: 84
             title: "Picture"
-            note: Me.wrong || "On the lock screen and where you log in"
+            note: Me.wrong || "Where you log in"
             Button { anchors.verticalCenter: parent.verticalCenter; visible: !!Me.picture; text: "Remove"; onPressed: Me.put("") }
             Button { anchors.verticalCenter: parent.verticalCenter; text: Me.picture ? "Change" : "Choose"; onPressed: Me.choose() }
             Face { size: 60; picture: Me.picture; name: root.mine.name || root.mine.user || "" }

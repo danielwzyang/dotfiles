@@ -66,7 +66,6 @@ Scope {
                 checking: root.checking
                 wrong: root.wrong
                 text: root.typed
-                picture: Me.picture
                 battery: Sys.hasBattery ? Math.round(Sys.charge * 100) + "%" : ""
                 batteryIcon: Sys.batteryIcon
                 onTyped: text => { root.typed = text; if (text) root.wrong = ""; }
