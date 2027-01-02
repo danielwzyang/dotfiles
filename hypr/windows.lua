@@ -642,6 +642,13 @@ end
 soon(1000, rest)
 
 function windows.press()
+    local t = is_down() and dropped()
+    if t then -- a click outside the terminal puts it away
+        local c = hl.get_cursor_pos()
+        if c.x < t.at.x - 8 or c.x > t.at.x + t.size.x + 8 or c.y < t.at.y - 8 or c.y > t.at.y + t.size.y + 8 then
+            soon(120, function() if not get(t.address) then return end up() end) -- its own menus can hang out of it, they get the click first
+        end
+    end
     if resting >= 3 then hl.dispatch(hl.dsp.global("quickshell:snap-away")) end
     local w = hl.get_active_window()
     drag = nil
@@ -706,6 +713,37 @@ function windows.release()
             end
         end
     end)
+end
+
+-- see ../shell/start.sh: every hidden window on one workspace while the shell starts, and back after
+local gathered = {}
+function shell_gather()
+    local names, all = {}, {}
+    for _, w in ipairs(hl.get_windows()) do
+        local name = w.workspace and w.workspace.name or ""
+        if name:match("^special:") then
+            all[#all + 1] = { w.address, name }
+            if not names[name] then names[name] = true; names[#names + 1] = name end
+        end
+    end
+    if #names < 2 then return end
+    up()
+    moving = true
+    for _, it in ipairs(all) do
+        if it[2] ~= "special:min1" then
+            gathered[it[1]] = it[2]
+            run(hl.dsp.window.move({ workspace = "special:min1", follow = false, window = ref(it[1]) }))
+        end
+    end
+    moving = false
+end
+function shell_scatter()
+    moving = true
+    for address, name in pairs(gathered) do
+        if get(address) then run(hl.dsp.window.move({ workspace = name, follow = false, window = ref(address) })) end
+    end
+    moving = false
+    gathered = {}
 end
 
 hl.on("config.reloaded", function()

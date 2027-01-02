@@ -2,7 +2,7 @@
 -- bar, search, menus, alt+tab and settings are ours, see ../shell
 -- noctalia handles night light, polkit, do not disturb and screen off
 hl.on("hyprland.start", function()
-    hl.exec_cmd("qs -c rice")
+    hl.exec_cmd("~/.config/quickshell/rice/start.sh")
     hl.exec_cmd("noctalia")
 end)
 
@@ -37,6 +37,7 @@ hl.config({
         kb_layout = "us",
         follow_mouse = 2, -- click a window to focus it
         float_switch_override_focus = 0,
+        special_fallthrough = true, -- a click next to the terminal from super+` reaches what is under it
         focus_on_close = 2, -- closing goes back to the window before it
     },
 

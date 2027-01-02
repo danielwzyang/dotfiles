@@ -29,7 +29,7 @@ main() {
     pkill -x 'qs|quickshell' || true
     sleep 1
     setsid noctalia >/dev/null 2>&1 &
-    setsid qs -c rice >/dev/null 2>&1 &
+    setsid ./shell/start.sh >/dev/null 2>&1 &
 
     # everything above is there at once, only a new hyprland or new window buttons need a new session
     if [ "$(cat "$made" 2>/dev/null || true)" = "$before" ]; then
