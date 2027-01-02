@@ -24,11 +24,19 @@ Scope {
     }
     // the same as choosing an area by hand, for ../test.py
     function take(what, area) {
-        if (!snip.item || snip.item.width <= 0) return false; // not on the screen yet
-        snip.item.chosen = area;
-        if (!snip.item.ready) return false;
+        if (!choose(area)) return false; // not on the screen yet
         snip.item.crop(what);
         return true;
+    }
+    function draw(tool, points) {
+        const on = snip.item;
+        on.tool = tool;
+        on.marks = [...on.marks, on.mark(points.map(p => Qt.point(p[0], p[1])))];
+    }
+    function choose(area) {
+        if (!snip.item || snip.item.width <= 0) return false;
+        snip.item.chosen = area;
+        return snip.item.ready;
     }
     function finish(crop) {
         picking = false;

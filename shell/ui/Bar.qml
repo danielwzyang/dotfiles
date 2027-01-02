@@ -59,6 +59,42 @@ Rectangle {
     MouseArea { anchors.fill: parent; onPressed: root.elsewhere() }
     Rectangle { width: parent.width; height: 1; color: Theme.line }
 
+    property int workspace: 1 // which of the four
+    property var filled: [] // the ones with windows
+    signal workspacePicked(int n)
+    Row {
+        x: 10; height: parent.height
+        WheelHandler {
+            property real far: 0
+            onWheel: e => {
+                far += e.angleDelta.y;
+                if (Math.abs(far) < 120) return;
+                const to = root.workspace + (far > 0 ? -1 : 1);
+                far = 0;
+                if (to >= 1 && to <= 4) root.workspacePicked(to);
+            }
+        }
+        Repeater {
+            model: 4
+            Item {
+                id: dot
+                required property int index
+                readonly property bool mine: index + 1 === root.workspace
+                width: pill.width + 10; height: parent.height
+                Rectangle {
+                    id: pill
+                    anchors.centerIn: parent
+                    width: dot.mine ? 20 : 6; height: 6; radius: 3
+                    color: dot.mine ? Theme.accent : over.hovered ? Theme.fg : root.filled.includes(dot.index + 1) ? Theme.muted : Theme.press
+                    Behavior on width { NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
+                    Behavior on color { ColorAnimation { duration: Theme.slow } }
+                }
+                HoverHandler { id: over }
+                MouseArea { anchors.fill: parent; onPressed: root.workspacePicked(dot.index + 1) }
+            }
+        }
+    }
+
     Row {
         x: (parent.width - width) / 2; anchors.verticalCenter: parent.verticalCenter
         spacing: 4

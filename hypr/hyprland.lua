@@ -53,6 +53,8 @@ function animations(pace) -- `rice test` films them slowly
     hl.animation({ leaf = "windowsIn", enabled = true, speed = 1.8 * pace, bezier = "out", style = "popin 95%" })
     hl.animation({ leaf = "windowsOut", enabled = true, speed = 1 * pace, bezier = "out", style = "popin 97%" })
     hl.animation({ leaf = "workspaces", enabled = true, speed = 2.2 * pace, bezier = "out", style = "slide" })
+    hl.animation({ leaf = "specialWorkspaceIn", enabled = true, speed = 2 * pace, bezier = "out", style = "slidefade top 50%" })
+    hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 1.5 * pace, bezier = "out", style = "slidefade bottom 50%" })
     hl.animation({ leaf = "layers", enabled = true, speed = 1.5 * pace, bezier = "out", style = "fade" })
 end
 animations(1)

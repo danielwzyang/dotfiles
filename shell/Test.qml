@@ -71,6 +71,8 @@ Scope {
         overview: () => overview.told(),
         go: n => overview.leave(n),
         snip: (what, x, y, width, height) => shot.take(what, Qt.rect(x, y, width, height)),
+        choose: (x, y, width, height) => shot.choose(Qt.rect(x, y, width, height)),
+        draw: (tool, points) => shot.draw(tool, points),
         rested: id => previews.hover(id, 800),
         preview: () => ({ app: previews.app, windows: previews.windows.length }),
         unrested: () => previews.close(),

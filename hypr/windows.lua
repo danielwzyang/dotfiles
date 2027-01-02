@@ -83,11 +83,35 @@ local function move(w, b)
     )
 end
 
+-- super+t: stays above the others on its workspace. the tag is there to know it after a reload
+local ontop = {}
+local function tagged(w, name)
+    for _, tag in ipairs(w and w.tags or {}) do
+        if tag:match("^" .. name) then return true end
+    end
+    return false
+end
+local function keep(w, on)
+    ontop[w.address] = on or nil
+    local r = ref(w.address)
+    run(
+        hl.dsp.window.tag({ tag = (on and "+" or "-") .. "ontop", window = r }),
+        hl.dsp.window.set_prop({ prop = "active_border_color", value = on and "rgba(82b1f0ff)" or "rgba(3d3a35ff)", window = r }),
+        hl.dsp.window.set_prop({ prop = "inactive_border_color", value = on and "rgba(82b1f080)" or "rgba(2c2a25ff)", window = r }),
+        hl.dsp.event("rice-top," .. w.address .. "," .. (on and 1 or 0))
+    )
+end
+
 -- to the front, and its dialogs stay on top of it
 local function raise(w)
     run(hl.dsp.window.alter_zorder({ mode = "top", window = ref(w.address) }))
     for _, o in ipairs(hl.get_workspace_windows(w.workspace)) do
         if o.pid == w.pid and o.address ~= w.address and o.floating and not known(o) then
+            run(hl.dsp.window.alter_zorder({ mode = "top", window = ref(o.address) }))
+        end
+    end
+    for _, o in ipairs(hl.get_workspace_windows(w.workspace)) do
+        if ontop[o.address] and o.address ~= w.address then
             run(hl.dsp.window.alter_zorder({ mode = "top", window = ref(o.address) }))
         end
     end
@@ -133,6 +157,7 @@ end
 
 local function put(w, place, b)
     if picking == w.address then pick() end
+    if place == "fill" and ontop[w.address] then keep(w, false) end -- it would hide everything
     leave(w.address)
     local now = places[w.address]
     if now == "free" and place ~= "free" then
@@ -271,8 +296,82 @@ windows.down = mine(function(w)
     raise(w)
 end)
 
+local function top(w)
+    if ontop[w.address] then return keep(w, false) end
+    local other = get(part(w.address))
+    if places[w.address] == "fill" then put(w, "free") end
+    if other and places[other.address] ~= "free" then put(other, "fill") end
+    keep(w, true)
+    raise(w)
+end
+windows.top = mine(top)
+function window_top(address) -- from the taskbar
+    local w = get(address)
+    if w and known(w) and w.fullscreen == 0 then top(w) end
+end
+function window_tops() -- the shell asks when it starts
+    for address in pairs(ontop) do run(hl.dsp.event("rice-top," .. address .. ",1")) end
+end
+
+-- super+`: one terminal that comes down over everything and keeps running when it is away
+local asked = false -- its window isn't there yet
+local function dropped()
+    for _, w in ipairs(hl.get_windows()) do
+        if tagged(w, "dropped") then return w end
+    end
+end
+local function is_down()
+    local m = hl.get_active_monitor()
+    local special = m and m.active_special_workspace
+    return special ~= nil and special.name == "special:drop"
+end
+local function fit(w)
+    local a = area(w)
+    move(w, { x = a.x, y = a.y, w = a.w, h = a.h // 2 })
+end
+function windows.terminal()
+    local w = dropped()
+    if w then
+        if not is_down() then fit(w) end
+        return run(hl.dsp.workspace.toggle_special("drop"))
+    end
+    if asked then return end
+    asked = true
+    soon(5000, function() asked = false end)
+    run(hl.dsp.exec_cmd("gnome-terminal --window || ptyxis --new-window || foot"))
+end
+function terminal_press() windows.terminal() end -- for ../test.py
+local function up() if is_down() then run(hl.dsp.workspace.toggle_special("drop")) end end
+
 local function adopt(w)
-    if known(w) or w.pinned then return end
+    if known(w) or w.pinned or tagged(w, "dropped") then return end
+    local class = (w.class or ""):lower()
+    if asked and (class:match("terminal") or class:match("ptyxis") or class == "foot") then
+        asked = false
+        local r = ref(w.address)
+        run(
+            hl.dsp.window.float({ action = "on", window = r }),
+            hl.dsp.window.tag({ tag = "+dropped", window = r }),
+            hl.dsp.window.set_prop({ prop = "rounding", value = "0", window = r }),
+            hl.dsp.window.set_prop({ prop = "no_anim", value = "1", window = r }),
+            hl.dsp.window.move({ workspace = "special:drop", follow = false, window = r })
+        )
+        fit(w)
+        tell(w, false)
+        return soon(30, function()
+            if not get(w.address) then return end
+            run(hl.dsp.window.set_prop({ prop = "no_anim", value = "unset", window = r }))
+            if not is_down() then run(hl.dsp.workspace.toggle_special("drop")) end
+        end)
+    end
+    if w.workspace and w.workspace.name == "special:drop" then -- started from that terminal
+        local here = hl.get_active_workspace()
+        if not here then return end
+        run(hl.dsp.window.move({ workspace = here.id, follow = false, window = ref(w.address) }))
+        up()
+        run(hl.dsp.focus({ window = ref(w.address) }))
+        w = get(w.address) or w
+    end
     if w.class == "org.quickshell" then -- settings, starts small and then works like the rest
         run(hl.dsp.window.tag({ tag = "+placed", window = ref(w.address) }))
         places[w.address] = "free"
@@ -447,6 +546,7 @@ function desktop_press() windows.desktop() end
 hl.on("window.close", function(w)
     if picking == w.address then pick() end
     flying[w.address] = nil
+    ontop[w.address] = nil
     local other = get(part(w.address))
     leave(w.address)
     places[w.address], free[w.address] = nil, nil
@@ -479,6 +579,7 @@ hl.on("window.active", function(w)
         return soon(1, function() windows.restore(get(address)) end)
     end
     if not w or not w.floating or not w.workspace then return end
+    if known(w) and is_down() then up() end -- you went on somewhere else
     local other = get(partner[w.address])
     if other and other.workspace and other.workspace.id == w.workspace.id then raise(other) end
     for _, a in ipairs(team[w.address] or {}) do
@@ -609,6 +710,7 @@ end
 
 hl.on("config.reloaded", function()
     for _, w in ipairs(hl.get_windows()) do
+        if tagged(w, "ontop") and not ontop[w.address] then keep(w, true) end
         adopt(w)
         if places[w.address] then tell(w, places[w.address] == "fill") end
     end

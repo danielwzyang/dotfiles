@@ -516,6 +516,43 @@ def extras():
     check("typing emoji", shutil.which("wtype"), "no wtype")
 
     press("screenshot")
+    until(lambda: shell.choose(0, 40, 500, 400), 4)
+    for tool, points in (("pen", [[250 + 3 * i, 200 + 8 * (i % 7)] for i in range(40)]), ("highlight", [[40, 160], [200, 160]]), ("arrow", [[420, 300], [300, 260]]),
+                         ("square", [[240, 60], [440, 140]]), ("blur", [[10, 50], [180, 120]])):
+        shell.draw(tool, points)
+    picture("drawing", 0.3)
+    shell.snip("copy", 0, 40, 500, 400)
+    time.sleep(0.3)
+    def drawn():
+        got = subprocess.run(["wl-paste", "--type", "image/png"], capture_output=True).stdout
+        return got if got[16:24] == (1000).to_bytes(4, "big") + (800).to_bytes(4, "big") else None
+    got = until(drawn, 4)
+    check("copies what you drew on a screenshot", got)
+    if got:
+        with open(f"{out}/drawn.png", "wb") as file:
+            file.write(got)
+
+    lua(f'window_top("{two}")')
+    lua(f'window_press("{one}", "show")')
+    check("a window stays on top", until(lambda: focused() == one and "ontop" in str(window(two)["tags"]) and window(two)["size"][0] < w), (window(two)["tags"], window(two)["size"]))
+    picture("on-top", 0.1)
+    lua(f'window_press("{two}", "show")')
+    until(lambda: focused() == two)
+    key("up")
+    check("and not once it fills the screen", until(lambda: "ontop" not in str(window(two)["tags"])), window(two)["tags"])
+
+    def terminal(): return next((c for c in clients() if "dropped" in str(c["tags"])), None)
+    had = terminal()
+    lua("terminal_press()")
+    there = until(lambda: terminal() and "special:drop" in str(hypr("/monitors")) and terminal(), 6)
+    check("super+` brings the terminal", there and there["size"] == [w, h // 2], there and (there["at"], there["size"], there["class"]))
+    picture("terminal", 0.3)
+    lua("terminal_press()")
+    check("and puts it away", until(lambda: "special:drop" not in str(hypr("/monitors")) and focused() in ours), focused())
+    if there and not had:
+        do(f'hl.dsp.window.close({{ window = "address:{there["address"]}" }})')
+
+    press("screenshot")
     until(lambda: shell.snip("text", 0, 40, 220, 300), 4)
     check("copies the text in a picture", until(lambda: shell.recording()["note"], 6) == "Text copied" and "Documents" in say("wl-paste", "-n"), shell.recording()["note"])
 

@@ -107,6 +107,9 @@ ShellRoot {
                 onToggle: panel => root.toggle(panel)
                 onElsewhere: root.panel = ""
                 onDesktop: { root.panel = ""; Apps.desktop(); }
+                workspace: Hyprland.focusedWorkspace?.id ?? 1
+                filled: Apps.filled
+                onWorkspacePicked: n => { root.panel = ""; Quickshell.execDetached(["hyprctl", "dispatch", `hl.dsp.focus({ workspace = ${n} })`]); }
                 onAppPressed: id => { root.panel = ""; previews.close(); Apps.press(id); }
                 onAppHovered: (id, x) => previews.hover(id, x)
                 onAppLeft: previews.unhover()
@@ -173,6 +176,8 @@ ShellRoot {
             windows: open.map(w => w.title)
             running: open.length > 0
             canMinimize: open.some(w => !Apps.isAway(w))
+            canStay: open.length === 1 && canMinimize
+            stays: canStay && !!Apps.tops["0x" + open[0].HyprlandToplevel.address]
             pinned: Apps.isPinned(root.menuApp)
             onPickWindow: index => { const w = open[index]; root.panel = ""; Apps.show(w); }
             onPick: what => {
@@ -180,6 +185,7 @@ ShellRoot {
                 root.panel = "";
                 if (what === "open") Apps.launch(id);
                 if (what === "minimize") Apps.minimize(id);
+                if (what === "top") Apps.keepTop(id);
                 if (what === "pin") Apps.pin(id);
                 if (what === "close") Apps.closeAll(id);
             }

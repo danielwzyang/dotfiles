@@ -23,6 +23,11 @@ Singleton {
         const now = Hyprland.focusedWorkspace, its = w.HyprlandToplevel.handle?.workspace;
         return !now || !its || its.id === now.id || its.name === "special:min" + now.id;
     }
+    // the workspaces that have windows, minimized ones too
+    readonly property var filled: [1, 2, 3, 4].filter(n => ToplevelManager.toplevels.values.some(w => {
+        const its = w.HyprlandToplevel.handle?.workspace;
+        return its && (its.id === n || its.name === "special:min" + n);
+    }))
     // put away with the minimize button, see ../../hypr/windows.lua
     function isAway(w) { return /^special:min/.test(w.HyprlandToplevel.handle?.workspace?.name ?? ""); }
     // windows that are put away come last
@@ -79,6 +84,19 @@ Singleton {
     function show(w) { if (isAway(w)) tell(w, "show"); else w.activate(); }
     function minimize(id) { windowsOf(id).filter(w => !isAway(w)).forEach(w => tell(w, "minimize")); }
     function tell(w, what) { Quickshell.execDetached(["hyprctl", "eval", `window_press("0x${w.HyprlandToplevel.address}", "${what}")`]); }
+    // kept above the others with super+t, hyprland says which
+    property var tops: ({})
+    function keepTop(id) { const w = windowsOf(id)[0]; if (w) Quickshell.execDetached(["hyprctl", "eval", `window_top("0x${w.HyprlandToplevel.address}")`]); }
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name !== "custom" || !event.data.startsWith("rice-top,")) return;
+            const [, key, on] = event.data.split(","), next = Object.assign({}, root.tops);
+            if (on === "1") next[key] = true; else delete next[key];
+            root.tops = next;
+        }
+    }
+    Timer { running: true; interval: 500; onTriggered: Quickshell.execDetached(["hyprctl", "eval", "window_tops()"]) }
     function desktop() { Quickshell.execDetached(["hyprctl", "eval", "desktop_press()"]); }
     function launch(id) { entry(id)?.execute(); }
     function isPinned(id) { return pinned.some(p => (entry(p)?.id ?? p) === id); }

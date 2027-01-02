@@ -3,25 +3,30 @@ set -euo pipefail
 umask 077
 export OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 MAGICK_OCL_DEVICE=OFF # one thread is quicker here, the others only wait for each other
 
+# the chosen part, with what was drawn on it: parts to blur | the rest in magick's own words, see ../ui/Snip.qml
+cut() {
+    local args=() blurs lines one size
+    if [ "$2" != screen ]; then args=(-crop "$2" +repage); fi
+    IFS='|' read -r blurs lines <<< "$3" || true
+    for one in ${blurs//,/ }; do
+        size="${one%%+*}"
+        args+=("(" +clone -crop "$one" +repage -scale 5% -scale "$size!" ")" -geometry "+${one#*+}" -composite)
+    done
+    if [ -n "$lines" ]; then args+=(-draw "$lines"); fi
+    if [ "${#args[@]}" = 0 ]; then cp "$1" "$4"; else magick "$1" "${args[@]}" "$4"; fi
+}
+
 save() {
     local dir="$HOME/Pictures/Screenshots" out
     mkdir -p "$dir"
     out="$dir/$(date '+%F %H-%M-%S').png"
-    if [ "$2" = screen ]; then
-        cp "$1" "$out"
-    else
-        magick "$1" -crop "$2" +repage "$out"
-    fi
+    cut "$1" "$2" "$3" "$out"
     wl-copy --type image/png < "$out"
 }
 
 copy() {
-    if [ "$2" = screen ]; then
-        wl-copy --type image/png < "$1"
-    else
-        magick "$1" -crop "$2" +repage "$1.part.png"
-        wl-copy --type image/png < "$1.part.png"
-    fi
+    cut "$1" "$2" "$3" "$1.part.png"
+    wl-copy --type image/png < "$1.part.png"
 }
 
 # the words in a picture
@@ -42,17 +47,17 @@ exec 3<&0
     trap 'rm -f "$file" "$file.part.png"' EXIT
     if [ "$1" = screen ]; then
         grim "$file"
-        save "$file" screen
+        save "$file" screen ""
         exit
     fi
     grim -l 1 "$file" # quick, it is only kept until you picked
     printf '%s\n' "$file"
     hyprctl -j clients | tr -d '\n'
     printf '\n'
-    read -r what crop <&3 || exit 0
+    read -r what crop drawing <&3 || exit 0
     case "$what" in
-        copy) copy "$file" "$crop" ;;
-        save) save "$file" "$crop" ;;
+        copy) copy "$file" "$crop" "$drawing" ;;
+        save) save "$file" "$crop" "$drawing" ;;
         text) text "$file" "$crop" ;;
     esac
 ) &

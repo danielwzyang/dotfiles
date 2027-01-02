@@ -73,6 +73,8 @@ super("P", shell("display"))
 hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("gnome-system-monitor || resources || missioncenter"))
 super("E", hl.dsp.exec_cmd("xdg-open ~"))
 super("D", windows.desktop)
+super("grave", windows.terminal)
+super("T", windows.top)
 super("space", shell("search"))
 
 -- where the window goes
