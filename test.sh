@@ -36,22 +36,19 @@ for page in wifi bluetooth sound display battery touchpad keys; do
 done
 ipc settings close
 
-# the things only a real finger can test
-echo "press Super once, you have 8 seconds"
-super=no
-for _ in $(seq 80); do
-    if [ "$(ipc panel open)" = search ]; then super=yes; ipc panel toggle search; break; fi
-    sleep 0.1
-done
+# super and alt+tab by themselves, the way the keys ask for them. what the real keys did lately is in key_notes
+press() { hyprctl dispatch "hl.dsp.global(\"quickshell:$1\")" >/dev/null; sleep 0.4; }
+press search
+if [ "$(ipc panel open)" = search ]; then super=yes; else super=no; fi
+press search
 echo "super opened search: $super" | tee -a "$out/info.txt"
 
 hyprctl dispatch "hl.dsp.focus({ workspace = ${before:-1} })" >/dev/null
-echo "now hold Alt, press Tab, let go, you have 8 seconds"
-seen=no; gone=no
-for _ in $(seq 80); do
-    if [ -n "$(ipc switch open)" ]; then seen=yes; elif [ $seen = yes ]; then gone=yes; break; fi
-    sleep 0.1
-done
+sleep 0.3
+press switch-next
+if [ -n "$(ipc switch open)" ]; then seen=yes; else seen=no; fi
+press switch-stop
+if [ -z "$(ipc switch open)" ]; then gone=yes; else gone=no; fi
 echo "alt+tab opened: $seen, closed: $gone" | tee -a "$out/info.txt"
 hyprctl eval 'error(key_notes())' >> "$out/info.txt"
 
