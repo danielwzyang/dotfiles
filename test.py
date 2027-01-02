@@ -558,16 +558,17 @@ def extras():
     key("up")
     check("and not once it fills the screen", until(lambda: "ontop" not in str(window(two)["tags"])), window(two)["tags"])
 
-    def terminal(): return next((c for c in clients() if "dropped" in str(c["tags"])), None)
-    had = terminal()
+    before = {c["address"] for c in clients()}
     lua("terminal_press()")
-    there = until(lambda: terminal() and "special:drop" in str(hypr("/monitors")) and terminal(), 6)
-    check("super+` brings the terminal", there and there["size"] == [w, h // 2], there and (there["at"], there["size"], there["class"]))
+    there = until(lambda: next((c for c in clients() if c["address"] not in before and c["size"] == [w, h]), None), 8)
+    check("super+` opens a terminal", there and there["workspace"]["name"] == str(WORKSPACE), there and (there["at"], there["size"], there["class"]))
     picture("terminal", 0.3)
-    lua("terminal_press()")
-    check("and puts it away", until(lambda: "special:drop" not in str(hypr("/monitors")) and focused() in ours), focused())
-    if there and not had:
+    if there:
         do(f'hl.dsp.window.close({{ window = "address:{there["address"]}" }})')
+        until(lambda: there["address"] not in {c["address"] for c in clients()})
+    lua(f'window_press("{one}", "show")')
+    lua(f'window_press("{two}", "show")')
+    until(lambda: focused() == two)
 
     press("screenshot")
     until(lambda: shell.snip("text", 0, 40, 220, 300), 4)

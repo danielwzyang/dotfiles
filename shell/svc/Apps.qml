@@ -20,16 +20,41 @@ Singleton {
 
     // every workspace is its own desktop: nothing here shows a window of another one
     function here(w) {
-        const now = Hyprland.focusedWorkspace, its = w.HyprlandToplevel.handle?.workspace;
-        return !now || !its || its.id === now.id || its.name === "special:min" + now.id;
+        const now = Hyprland.focusedWorkspace, its = where(w);
+        return !now || !its || its === String(now.id) || its === "special:min" + now.id;
+    }
+    // the name of a window's workspace. quickshell mixes up the hidden ones, hyprland gives those no number
+    property var wheres: ({})
+    function where(w) { return wheres[w.HyprlandToplevel.address] ?? ""; }
+    Process {
+        id: ask
+        running: true
+        command: ["hyprctl", "clients", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const all = {};
+                try { for (const c of JSON.parse(text)) all[c.address.replace(/^0x/, "")] = c.workspace.name; } catch (error) { return; }
+                root.wheres = all;
+            }
+        }
+    }
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "configreloaded") { ask.running = true; return; }
+            const moved = event.name === "movewindowv2";
+            if (!moved && event.name !== "openwindow") return;
+            const words = event.data.split(",");
+            root.wheres = Object.assign({}, root.wheres, { [words[0]]: words[moved ? 2 : 1] });
+        }
     }
     // the workspaces that have windows, minimized ones too
     readonly property var filled: [1, 2, 3, 4].filter(n => ToplevelManager.toplevels.values.some(w => {
-        const its = w.HyprlandToplevel.handle?.workspace;
-        return its && (its.id === n || its.name === "special:min" + n);
+        const its = where(w);
+        return its === String(n) || its === "special:min" + n;
     }))
     // put away with the minimize button, see ../../hypr/windows.lua
-    function isAway(w) { return /^special:min/.test(w.HyprlandToplevel.handle?.workspace?.name ?? ""); }
+    function isAway(w) { return /^special:min/.test(where(w)); }
     // windows that are put away come last
     readonly property var windows: { const mine = recent.filter(here); return [...mine.filter(w => !isAway(w)), ...mine.filter(isAway)]; }
     // a window in front of a full screen video still wants the taskbar

@@ -1,6 +1,6 @@
 #!/bin/bash
 # starts the shell, and again if it crashes. quickshell crashes right at the start when there are two hidden workspaces
-# with windows (the terminal from super+` and a minimized one), so they share one until it's up
+# with windows (minimized on two different ones), so they share one until it's up
 lua() { timeout 2 hyprctl eval "$1" >/dev/null 2>&1; }
 crashes=0
 while :; do

@@ -313,64 +313,22 @@ function window_tops() -- the shell asks when it starts
     for address in pairs(ontop) do run(hl.dsp.event("rice-top," .. address .. ",1")) end
 end
 
--- super+`: one terminal that comes down over everything and keeps running when it is away
-local asked = false -- its window isn't there yet
-local function dropped()
-    for _, w in ipairs(hl.get_windows()) do
-        if tagged(w, "dropped") then return w end
-    end
-end
-local function is_down()
-    local m = hl.get_active_monitor()
-    local special = m and m.active_special_workspace
-    return special ~= nil and special.name == "special:drop"
-end
-local function fit(w)
-    local a = area(w)
-    move(w, { x = a.x, y = a.y, w = a.w, h = a.h // 2 })
-end
 function windows.terminal()
-    local w = dropped()
-    if w then
-        if not is_down() then fit(w) end
-        return run(hl.dsp.workspace.toggle_special("drop"))
-    end
-    if asked then return end
-    asked = true
-    soon(5000, function() asked = false end)
-    run(hl.dsp.exec_cmd("if command -v ghostty >/dev/null; then exec ghostty --gtk-single-instance=false; fi; gnome-terminal --window || ptyxis --new-window || foot"))
+    run(hl.dsp.exec_cmd("if command -v ghostty >/dev/null; then exec ghostty; fi; gnome-terminal --window || ptyxis --new-window || foot"))
 end
 function terminal_press() windows.terminal() end -- for ../test.py
-local function up() if is_down() then run(hl.dsp.workspace.toggle_special("drop")) end end
 
 local function adopt(w)
-    if known(w) or w.pinned or tagged(w, "dropped") then return end
-    local class = (w.class or ""):lower()
-    if asked and (class:match("terminal") or class:match("ptyxis") or class:match("ghostty") or class == "foot") then
-        asked = false
-        local r = ref(w.address)
+    if known(w) or w.pinned then return end
+    if tagged(w, "dropped") then -- the terminal super+` used to hide, a normal window from now on
+        local here, r = hl.get_active_workspace(), ref(w.address)
         run(
-            hl.dsp.window.float({ action = "on", window = r }),
-            hl.dsp.window.tag({ tag = "+dropped", window = r }),
-            hl.dsp.window.set_prop({ prop = "rounding", value = "0", window = r }),
-            hl.dsp.window.set_prop({ prop = "no_anim", value = "1", window = r }),
-            hl.dsp.window.move({ workspace = "special:drop", follow = false, window = r })
+            hl.dsp.window.tag({ tag = "-dropped", window = r }),
+            hl.dsp.window.tag({ tag = "+placed", window = r }),
+            hl.dsp.window.set_prop({ prop = "rounding", value = "unset", window = r }),
+            hl.dsp.window.move({ workspace = here and here.id or 1, follow = false, window = r })
         )
-        fit(w)
-        tell(w, false)
-        return soon(30, function()
-            if not get(w.address) then return end
-            run(hl.dsp.window.set_prop({ prop = "no_anim", value = "unset", window = r }))
-            if not is_down() then run(hl.dsp.workspace.toggle_special("drop")) end
-        end)
-    end
-    if w.workspace and w.workspace.name == "special:drop" then -- started from that terminal
-        local here = hl.get_active_workspace()
-        if not here then return end
-        run(hl.dsp.window.move({ workspace = here.id, follow = false, window = ref(w.address) }))
-        up()
-        run(hl.dsp.focus({ window = ref(w.address) }))
-        w = get(w.address) or w
+        return put(get(w.address) or w, "fill")
     end
     if w.class == "org.quickshell" then -- settings, starts small and then works like the rest
         run(hl.dsp.window.tag({ tag = "+placed", window = ref(w.address) }))
@@ -579,7 +537,6 @@ hl.on("window.active", function(w)
         return soon(1, function() windows.restore(get(address)) end)
     end
     if not w or not w.floating or not w.workspace then return end
-    if known(w) and is_down() then up() end -- you went on somewhere else
     local other = get(partner[w.address])
     if other and other.workspace and other.workspace.id == w.workspace.id then raise(other) end
     for _, a in ipairs(team[w.address] or {}) do
@@ -642,13 +599,6 @@ end
 soon(1000, rest)
 
 function windows.press()
-    local t = is_down() and dropped()
-    if t then -- a click outside the terminal puts it away
-        local c = hl.get_cursor_pos()
-        if c.x < t.at.x - 8 or c.x > t.at.x + t.size.x + 8 or c.y < t.at.y - 8 or c.y > t.at.y + t.size.y + 8 then
-            soon(120, function() if not get(t.address) then return end up() end) -- its own menus can hang out of it, they get the click first
-        end
-    end
     if resting >= 3 then hl.dispatch(hl.dsp.global("quickshell:snap-away")) end
     local w = hl.get_active_window()
     drag = nil
@@ -727,7 +677,6 @@ function shell_gather()
         end
     end
     if #names < 2 then return end
-    up()
     moving = true
     for _, it in ipairs(all) do
         if it[2] ~= "special:min1" then

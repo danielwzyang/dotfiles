@@ -52,7 +52,7 @@ Column {
             ["Windows", [["Switch windows", "Alt Tab"], ["Fill the screen", "Super ↑"], ["Side by side", "Super ← →"], ["Make it small, then minimize", "Super ↓"], ["Window layouts", "Super Z"], ["Keep it on top", "Super T"], ["Show the desktop", "Super D"], ["Close", "Super Q"]]],
             ["Workspaces", [["See all of them", "Super Tab"], ["Go to one", "Super 1 - 4"], ["Move a window there", "Super Shift 1 - 4"]]],
             ["Screenshots", [["Area, window or screen", "Super Shift S"], ["Whole screen at once", "Shift Print"], ["Record the screen", "Super Shift R"], ["Copy it", "Ctrl C"], ["Save it", "Ctrl S"], ["Copy the text in it", "Ctrl T"]]],
-            ["Everything else", [["Search", "Super"], ["Clipboard history", "Super V"], ["Emoji", "Super ."], ["Terminal over everything", "Super `"], ["Files", "Super E"], ["Settings", "Super I"], ["Second screen", "Super P"], ["Lock", "Super L"], ["Task manager", "Ctrl Shift Esc"]]]]
+            ["Everything else", [["Search", "Super"], ["Clipboard history", "Super V"], ["Emoji", "Super ."], ["New terminal", "Super `"], ["Files", "Super E"], ["Settings", "Super I"], ["Second screen", "Super P"], ["Lock", "Super L"], ["Task manager", "Ctrl Shift Esc"]]]]
         Group {
             id: group
             required property var modelData
