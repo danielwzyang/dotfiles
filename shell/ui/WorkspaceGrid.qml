@@ -89,8 +89,6 @@ Rectangle {
         id: picture
         property var entry
         color: Theme.surface
-        radius: Theme.r1
-        clip: true
         Loader {
             anchors.fill: parent
             property var entry: picture.entry
@@ -146,11 +144,19 @@ Rectangle {
             y: dragged ? at.y : real ? root.mix(entry.y ?? 0, spot.y) : spot.y
             width: real ? root.mix(entry.width || root.width, spot.width) : spot.width
             height: real ? root.mix(entry.height || root.height, spot.height) : spot.height
-            border { width: dragged ? 2 : mouse.containsMouse && root.open === 1 ? 1 : 0; color: Theme.accent }
             Behavior on x { enabled: tile.glides; NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
             Behavior on y { enabled: tile.glides; NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
             Behavior on width { enabled: tile.glides; NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
             Behavior on height { enabled: tile.glides; NumberAnimation { duration: Theme.slow; easing { type: Easing.BezierSpline; bezierCurve: Theme.ease } } }
+            // around the picture, which would hide the tile's own border
+            Rectangle {
+                anchors { fill: parent; margins: -3 }
+                color: "transparent"
+                radius: 4
+                border { width: 2; color: Theme.accent }
+                opacity: tile.dragged || mouse.containsMouse && root.open === 1 ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+            }
             MouseArea {
                 id: mouse
                 anchors.fill: parent
